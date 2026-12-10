@@ -1,0 +1,81 @@
+[init.svc.vendor.wifi_hal_legacy]: [running]
+[init.svc.wificond]: [running]
+[init.svc_debug_pid.vendor.wifi_hal_legacy]: [695]
+[init.svc_debug_pid.wificond]: [389]
+[persist.adb.wifi.guid]: [adb-<REDACTED>]
+[persist.log.tag.wlan_vendor]: [aic]
+[persist.sys.wifiApName]: [HY320F]
+[persist.sys.wifi_class]: [com.htc.magcubicos.activity.settings.WifiActivity]
+[persist.vendor.debug.wifi.hal.preset_interface_combination_idx]: [1]
+[ro.boottime.vendor.wifi_hal_legacy]: [14404559880]
+[ro.boottime.wificond]: [7237509460]
+[ro.wifi.channels]: []
+[sys.wifitracing.started]: [1]
+[wifi.direct.interface]: [p2p-dev-wlan0]
+[wifi.interface]: [wlan0]
+Module                  Size  Used by
+snd_aloop              32768  0 
+motor_limiter          20480  0 
+cifs                 1036288  0 
+cifs_arc4              16384  1 cifs
+cifs_md4               16384  1 cifs
+nfs_layout_nfsv41_files    28672  0 
+nfs_layout_flexfiles    49152  0 
+nfsv4                 757760  2 nfs_layout_nfsv41_files,nfs_layout_flexfiles
+dns_resolver           16384  2 cifs,nfsv4
+nfsv3                  53248  0 
+nfsv2                  28672  0 
+nfs_acl                16384  1 nfsv3
+nfs                   352256  5 nfs_layout_nfsv41_files,nfs_layout_flexfiles,nfsv4,nfsv3,nfsv2
+lockd                  90112  3 nfsv3,nfsv2,nfs
+grace                  16384  1 lockd
+sunrpc                524288  8 nfs_layout_nfsv41_files,nfs_layout_flexfiles,nfsv4,nfsv3,nfsv2,nfs_acl,nfs,lockd
+sunxi_ir_rx            49152  0 
+ir_rc5_decoder         20480  0 
+ir_nec_decoder         20480  0 
+sunxi_usbc             40960  0 
+sunxi_usb_udc         151552  1 sunxi_usbc
+ohci_sunxi             24576  1 sunxi_usbc
+ehci_sunxi             24576  1 sunxi_usbc
+sunxi_hci              61440  2 ohci_sunxi,ehci_sunxi
+aic8800_btlpm          28672  0 
+aic8800_bsp            90112  0 
+snd_soc_sunxi_machine    57344  0 
+snd_soc_sunxi_internal_codec    73728  1 
+snd_soc_sunxi_owa      49152  4 
+snd_soc_sunxi_i2s      61440  2 
+snd_soc_sunxi_aaudio    20480  2 
+snd_soc_sunxi_pcm      28672  3 snd_soc_sunxi_owa,snd_soc_sunxi_i2s,snd_soc_sunxi_aaudio
+snd_soc_sunxi_common   102400  6 snd_soc_sunxi_machine,snd_soc_sunxi_internal_codec,snd_soc_sunxi_owa,snd_soc_sunxi_i2s,snd_soc_sunxi_aaudio,snd_soc_sunxi_pcm
+vs_display             57344  3 
+vs_osd                 77824  2 
+snd_alsa_trid         118784  2 
+mali_kbase            487424  8 
+sunxi_rfkill           40960  1 aic8800_bsp
+sunxi_ksc              40960  1 vs_osd
+/sys/bus/sdio/devices/mmc2:390b:1 0xc8a1 0x0082
+/sys/bus/sdio/devices/mmc2:390b:2 0xc8a1 0x0182
+131:          0          0          0          0     GIC-0 128 Level     vsdp_irq
+132:      51706          0          0          0     GIC-0 130 Level     vsdp_irq
+133:          0          0          0          0     GIC-0 131 Level     vsdp_irq
+134:      51706          0          0          0     GIC-0 132 Level     vsdp_irq
+135:          0          0          0          0     GIC-0 134 Level     vsdp_irq
+136:          0          0          0          0     GIC-0 135 Level     vsdp_irq
+137:      51721          0          0          0     GIC-0 136 Level     vsdp_irq
+138:      51707          0          0          0     GIC-0 129 Level     vsdp_irq
+139:          0          0          0          0     GIC-0 142 Level     vsdp_irq
+140:      51735          0          0          0  wakeupgen 105 Level     ksc
+145:          0          0          0          0  wakeupgen 113 Level     abp dtv irq
+152:      51738          0          0          0     GIC-0 144 Level     osd-afbd
+131:          0          0          0          0     GIC-0 128 Level     vsdp_irq
+132:      51770          0          0          0     GIC-0 130 Level     vsdp_irq
+133:          0          0          0          0     GIC-0 131 Level     vsdp_irq
+134:      51770          0          0          0     GIC-0 132 Level     vsdp_irq
+135:          0          0          0          0     GIC-0 134 Level     vsdp_irq
+136:          0          0          0          0     GIC-0 135 Level     vsdp_irq
+137:      51785          0          0          0     GIC-0 136 Level     vsdp_irq
+138:      51771          0          0          0     GIC-0 129 Level     vsdp_irq
+139:          0          0          0          0     GIC-0 142 Level     vsdp_irq
+140:      51799          0          0          0  wakeupgen 105 Level     ksc
+145:          0          0          0          0  wakeupgen 113 Level     abp dtv irq
+152:      51802          0          0          0     GIC-0 144 Level     osd-afbd

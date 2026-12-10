@@ -1,0 +1,18 @@
+-------------------------------------------------------------
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls.h
+-------------------------------------------------------------
+total: 0 errors, 0 warnings, 29 lines checked
+
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls.h has no obvious style problems and is ready for submission.
+------------------------------------------------------------------
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls-data.h
+------------------------------------------------------------------
+total: 0 errors, 0 warnings, 192 lines checked
+
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls-data.h has no obvious style problems and is ready for submission.
+--------------------------------------------------------
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-irq.h
+--------------------------------------------------------
+total: 0 errors, 0 warnings, 129 lines checked
+
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-irq.h has no obvious style problems and is ready for submission.

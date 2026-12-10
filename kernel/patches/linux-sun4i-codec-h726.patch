@@ -1,0 +1,226 @@
+--- a/sound/soc/sunxi/sun4i-codec.c	2026-11-21 00:23:37.007616257 +0100
++++ b/sound/soc/sunxi/sun4i-codec.c	2026-11-21 00:23:37.023996700 +0100
+@@ -265,6 +265,28 @@
+ #define SUN50I_H616_RAMP_STEP			(4)
+ #define SUN50I_H616_RDEN			(0)
+ 
++/*
++ * H726 (sun50iw15) analog registers. Same block as the A523 codec: no
++ * output mixer, each DAC feeds its line output directly. The "unmute" bits
++ * pass the signal when set.
++ */
++#define SUN50I_H726_DAC_AN_REG			(0x310)
++#define SUN50I_H726_DACL_EN			(15)
++#define SUN50I_H726_DACR_EN			(14)
++#define SUN50I_H726_LINEOUTL_EN			(13)
++#define SUN50I_H726_LINEOUTL_UNMUTE		(12)
++#define SUN50I_H726_LINEOUTR_EN			(11)
++#define SUN50I_H726_LINEOUTR_UNMUTE		(10)
++#define SUN50I_H726_HPOUT_GAIN			(28)
++#define SUN50I_H726_LINEOUT_GAIN		(0)
++#define SUN50I_H726_RAMP_REG			(0x31c)
++#define SUN50I_H726_OUT_STAGE_REG		(0x340)
++#define SUN50I_H726_OUT_STAGE_EN		(31)
++#define SUN50I_H726_OUT_STAGE_DRV		(21)
++#define SUN50I_H726_POWER_AN_REG		(0x348)
++#define SUN50I_H726_ALDO_EN			(31)
++#define SUN50I_H726_VRP_LDO_EN			(24)
++
+ /* TODO H3 DAP (Digital Audio Processing) bits */
+ 
+ #define SUN4I_DMA_MAX_BURST			(8)
+@@ -2080,6 +2102,150 @@
+ 	return card;
+ };
+ 
++
++static const struct snd_kcontrol_new sun50i_h726_codec_codec_controls[] = {
++	SOC_SINGLE_TLV("DAC Playback Volume", SUN4I_CODEC_DAC_DPC,
++		       SUN4I_CODEC_DAC_DPC_DVOL, 0x3f, 1,
++		       sun6i_codec_dvol_scale),
++	/* 3-bit field on the H726 (stock driver mask 0x7); dB steps unknown */
++	SOC_SINGLE("Line Out Playback Volume", SUN50I_H726_DAC_AN_REG,
++		   SUN50I_H726_LINEOUT_GAIN, 0x7, 0),
++	SOC_DOUBLE("Line Out Playback Switch",
++		   SUN50I_H726_DAC_AN_REG,
++		   SUN50I_H726_LINEOUTL_UNMUTE,
++		   SUN50I_H726_LINEOUTR_UNMUTE, 1, 0),
++};
++
++static int sun50i_h726_out_stage_event(struct snd_soc_dapm_widget *w,
++				       struct snd_kcontrol *k, int event)
++{
++	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
++	unsigned int val = SND_SOC_DAPM_EVENT_ON(event) ?
++			   BIT(SUN50I_H726_OUT_STAGE_DRV) : 0;
++
++	snd_soc_component_update_bits(component, SUN50I_H726_OUT_STAGE_REG,
++				      BIT(SUN50I_H726_OUT_STAGE_DRV), val);
++
++	return 0;
++}
++
++static const struct snd_soc_dapm_widget sun50i_h726_codec_codec_widgets[] = {
++	/* Digital parts of the DACs */
++	SND_SOC_DAPM_SUPPLY("DAC Enable", SUN4I_CODEC_DAC_DPC,
++			    SUN4I_CODEC_DAC_DPC_EN_DA, 0,
++			    NULL, 0),
++
++	/* Analog parts of the DACs */
++	SND_SOC_DAPM_DAC("Left DAC", "Codec Playback",
++			 SUN50I_H726_DAC_AN_REG,
++			 SUN50I_H726_DACL_EN, 0),
++	SND_SOC_DAPM_DAC("Right DAC", "Codec Playback",
++			 SUN50I_H726_DAC_AN_REG,
++			 SUN50I_H726_DACR_EN, 0),
++
++	/* Line outputs */
++	SND_SOC_DAPM_OUT_DRV("Left Line Out", SUN50I_H726_DAC_AN_REG,
++			     SUN50I_H726_LINEOUTL_EN, 0, NULL, 0),
++	SND_SOC_DAPM_OUT_DRV("Right Line Out", SUN50I_H726_DAC_AN_REG,
++			     SUN50I_H726_LINEOUTR_EN, 0, NULL, 0),
++	/*
++	 * Output stage behind the line outputs (0x340 bits 31 and 21). The
++	 * stock driver sets both when it routes the DAC to the speaker.
++	 * Without them only a faint leak reaches the amplifier.
++	 */
++	SND_SOC_DAPM_OUT_DRV_E("Output Stage", SUN50I_H726_OUT_STAGE_REG,
++			       SUN50I_H726_OUT_STAGE_EN, 0, NULL, 0,
++			       sun50i_h726_out_stage_event,
++			       SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
++	SND_SOC_DAPM_OUTPUT("LINEOUT"),
++};
++
++static int sun50i_h726_codec_codec_probe(struct snd_soc_component *component)
++{
++	/*
++	 * Analog LDO and VRP reference: nothing comes out without them (the
++	 * vendor driver turns them on at init). The RAMP bit 1 setting is the
++	 * vendor init value as well. Line out and headphone gain at 7, as the
++	 * stock DT sets them (both 3-bit fields here). Unmuted; DAPM gates it.
++	 */
++	snd_soc_component_update_bits(component, SUN50I_H726_POWER_AN_REG,
++				      BIT(SUN50I_H726_ALDO_EN) |
++				      BIT(SUN50I_H726_VRP_LDO_EN),
++				      BIT(SUN50I_H726_ALDO_EN) |
++				      BIT(SUN50I_H726_VRP_LDO_EN));
++	snd_soc_component_update_bits(component, SUN50I_H726_RAMP_REG,
++				      BIT(1), BIT(1));
++	snd_soc_component_update_bits(component, SUN50I_H726_DAC_AN_REG,
++				      0x1f << SUN50I_H726_LINEOUT_GAIN |
++				      0x7 << SUN50I_H726_HPOUT_GAIN |
++				      BIT(SUN50I_H726_LINEOUTL_UNMUTE) |
++				      BIT(SUN50I_H726_LINEOUTR_UNMUTE),
++				      0x7 << SUN50I_H726_LINEOUT_GAIN |
++				      0x7 << SUN50I_H726_HPOUT_GAIN |
++				      BIT(SUN50I_H726_LINEOUTL_UNMUTE) |
++				      BIT(SUN50I_H726_LINEOUTR_UNMUTE));
++	msleep(50);
++
++	return 0;
++}
++
++static const struct snd_soc_component_driver sun50i_h726_codec_codec = {
++	.probe		= sun50i_h726_codec_codec_probe,
++	.controls	= sun50i_h726_codec_codec_controls,
++	.num_controls	= ARRAY_SIZE(sun50i_h726_codec_codec_controls),
++	.dapm_widgets	= sun50i_h726_codec_codec_widgets,
++	.num_dapm_widgets = ARRAY_SIZE(sun50i_h726_codec_codec_widgets),
++	.idle_bias_on	= 1,
++	.use_pmdown_time = 1,
++	.endianness	= 1,
++};
++
++static const struct snd_soc_dapm_route sun50i_h726_codec_card_routes[] = {
++	{ "Left DAC", NULL, "DAC Enable" },
++	{ "Right DAC", NULL, "DAC Enable" },
++	{ "Left Line Out", NULL, "Left DAC" },
++	{ "Right Line Out", NULL, "Right DAC" },
++	{ "Output Stage", NULL, "Left Line Out" },
++	{ "Output Stage", NULL, "Right Line Out" },
++	{ "LINEOUT", NULL, "Output Stage" },
++};
++
++static struct snd_soc_card *sun50i_h726_codec_create_card(struct device *dev)
++{
++	struct snd_soc_card *card;
++	int ret;
++
++	card = devm_kzalloc(dev, sizeof(*card), GFP_KERNEL);
++	if (!card)
++		return ERR_PTR(-ENOMEM);
++
++	card->dai_link = sun4i_codec_create_link(dev, &card->num_links);
++	if (!card->dai_link)
++		return ERR_PTR(-ENOMEM);
++
++	card->dai_link->playback_only = true;
++	card->dai_link->capture_only = false;
++
++	card->dev		= dev;
++	card->owner		= THIS_MODULE;
++	card->name		= "H726 Audio Codec";
++	card->long_name		= "h726-audio-codec";
++	card->driver_name	= "sun4i-codec";
++	card->controls		= sun50i_h616_card_controls;
++	card->num_controls	= ARRAY_SIZE(sun50i_h616_card_controls);
++	card->dapm_widgets	= sun50i_h616_codec_card_dapm_widgets;
++	card->num_dapm_widgets	= ARRAY_SIZE(sun50i_h616_codec_card_dapm_widgets);
++	card->dapm_routes	= sun50i_h726_codec_card_routes;
++	card->num_dapm_routes	= ARRAY_SIZE(sun50i_h726_codec_card_routes);
++	card->fully_routed	= true;
++
++	ret = snd_soc_of_parse_audio_routing(card, "allwinner,audio-routing");
++	if (ret)
++		dev_warn(dev, "failed to parse audio-routing: %d\n", ret);
++
++	return card;
++};
++
+ static const struct regmap_config sun4i_codec_regmap_config = {
+ 	.reg_bits	= 32,
+ 	.reg_stride	= 4,
+@@ -2130,6 +2296,14 @@
+ 	.cache_type	= REGCACHE_NONE,
+ };
+ 
++static const struct regmap_config sun50i_h726_codec_regmap_config = {
++	.reg_bits	= 32,
++	.reg_stride	= 4,
++	.val_bits	= 32,
++	.max_register	= SUN50I_H726_POWER_AN_REG,
++	.cache_type	= REGCACHE_NONE,
++};
++
+ static const struct regmap_config suniv_codec_regmap_config = {
+ 	.reg_bits	= 32,
+ 	.reg_stride	= 4,
+@@ -2240,6 +2414,17 @@
+ 	.dma_max_burst	= SUN4I_DMA_MAX_BURST,
+ };
+ 
++static const struct sun4i_codec_quirks sun50i_h726_codec_quirks = {
++	.regmap_config	= &sun50i_h726_codec_regmap_config,
++	.codec		= &sun50i_h726_codec_codec,
++	.create_card	= sun50i_h726_codec_create_card,
++	.reg_dac_fifoc	= REG_FIELD(SUN50I_H616_CODEC_DAC_FIFOC, 0, 31),
++	.reg_dac_txdata	= SUN8I_H3_CODEC_DAC_TXDATA,
++	.has_reset	= true,
++	.playback_only	= true,
++	.dma_max_burst	= SUN4I_DMA_MAX_BURST,
++};
++
+ static const struct sun4i_codec_quirks suniv_f1c100s_codec_quirks = {
+ 	.regmap_config	= &suniv_codec_regmap_config,
+ 	.codec		= &suniv_codec_codec,
+@@ -2282,6 +2467,10 @@
+ 		.data = &sun50i_h616_codec_quirks,
+ 	},
+ 	{
++		.compatible = "allwinner,sun50i-h726-codec",
++		.data = &sun50i_h726_codec_quirks,
++	},
++	{
+ 		.compatible = "allwinner,suniv-f1c100s-codec",
+ 		.data = &suniv_f1c100s_codec_quirks,
+ 	},

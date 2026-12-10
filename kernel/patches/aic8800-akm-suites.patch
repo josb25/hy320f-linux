@@ -1,0 +1,29 @@
+--- a/src/SDIO/driver_fw/driver/aic8800/aic8800_fdrv/rwnx_main.c	2026-11-17 17:14:48.031867395 +0100
++++ b/src/SDIO/driver_fw/driver/aic8800/aic8800_fdrv/rwnx_main.c	2026-11-17 17:14:48.004486321 +0100
+@@ -476,6 +476,13 @@
+ #define WLAN_CIPHER_SUITE_SMS4		0x00147201
+ #endif
+ 
++static const u32 rwnx_akm_suites[] = {
++	WLAN_AKM_SUITE_8021X,
++	WLAN_AKM_SUITE_PSK,
++	WLAN_AKM_SUITE_8021X_SHA256,
++	WLAN_AKM_SUITE_PSK_SHA256,
++};
++
+ static u32 cipher_suites[] = {
+ 	WLAN_CIPHER_SUITE_WEP40,
+ 	WLAN_CIPHER_SUITE_WEP104,
+@@ -6081,6 +6088,12 @@
+ 
+ 	wiphy->cipher_suites = cipher_suites;
+ 	wiphy->n_cipher_suites = ARRAY_SIZE(cipher_suites) - NB_RESERVED_CIPHER;
++	/* Say which AKMs the firmware's connect really does. Without a list,
++	 * wpa_supplicant assumes all of them and picks FT-PSK or SAE on
++	 * WPA2/WPA3 802.11r networks (mesh routers), which the firmware
++	 * rejects (status 53/54); plain WPA2-PSK works there. */
++	wiphy->akm_suites = rwnx_akm_suites;
++	wiphy->n_akm_suites = ARRAY_SIZE(rwnx_akm_suites);
+ 
+ 	rwnx_hw->ext_capa[0] = WLAN_EXT_CAPA1_EXT_CHANNEL_SWITCHING;
+ 	rwnx_hw->ext_capa[7] = WLAN_EXT_CAPA8_OPMODE_NOTIF;

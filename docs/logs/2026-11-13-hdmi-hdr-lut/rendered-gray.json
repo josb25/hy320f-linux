@@ -1,0 +1,87 @@
+{
+  "renderer": "Mesa llvmpipe via QEMU AArch64 and Wayland",
+  "fixture_sha256": "ca87b2bd88e8748098e6d04d97b7de2d68466abc2b6cb8ab2183a7bbfe905a0f",
+  "player_sha256": "ee6bfb186aab3655bf964cfd1065eae5bc1a2732818337c3c7b01d32169d55bb",
+  "size": [
+    320,
+    180
+  ],
+  "seconds": 0,
+  "decode": "software HEVC Main10",
+  "target_nits": 100,
+  "source_nits": 1000,
+  "mpv_options": [
+    "--no-config",
+    "--input-terminal=no",
+    "--input-vo-keyboard=no",
+    "--audio=no",
+    "--sub=no",
+    "--vo=gpu",
+    "--gpu-api=opengl",
+    "--gpu-context=wayland",
+    "--gpu-sw=yes",
+    "--hwdec=no",
+    "--pause",
+    "--geometry=320x180",
+    "--osd-level=0",
+    "--target-trc=gamma2.2",
+    "--target-peak=100",
+    "--target-prim=bt.709",
+    "--tone-mapping=bt.2390",
+    "--hdr-compute-peak=no",
+    "--dither-depth=8",
+    "--dither=ordered",
+    "--msg-level=vo/gpu=v",
+    "--screenshot-format=png"
+  ],
+  "format": "RGB24 window readback",
+  "analytic_bar_centers": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      10,
+      11,
+      10
+    ],
+    [
+      30,
+      31,
+      30
+    ],
+    [
+      88,
+      90,
+      88
+    ],
+    [
+      214,
+      217,
+      215
+    ],
+    [
+      240,
+      242,
+      240
+    ],
+    [
+      252,
+      253,
+      252
+    ],
+    [
+      255,
+      255,
+      255
+    ]
+  ],
+  "absolute_channel_difference_counts": {
+    "0": 171067,
+    "1": 1733
+  },
+  "max_8bit_channel_difference": 1,
+  "analytic_rgb_sha256": "9cf82c00c6ec37b5ca0fce1e7bad65e8009027a905edf79e510a299eda391a90",
+  "lut_rgb_sha256": "a4a49d97362c14a2a7b944fa0384474fc388aaed4f20eaae1c04c7198008244f"
+}

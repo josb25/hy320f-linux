@@ -1,0 +1,16 @@
+Switching VT1 -> VT2
+CRTC 39, 1920x1080
+plane 33, type 1, fb 42, NV12 no
+plane 35, type 0, fb 0, NV12 yes
+CRTC 39, 1920x1080
+plane 33, type 1, fb 42, NV12 no
+plane 35, type 0, fb 0, NV12 yes
+TEST_ONLY: fixed HDR reference NV12 accepted; scaling and blending rejected
+PQ gray 0/.1/1/10/100/203/400/1000 nits (5 s)
+BT.2020 PQ colours (5 s)
+1000-nit PQ gray (2 s)
+PQ black (2 s)
+PQ gray bars (5 s)
+Original UI plane restored
+TEST_EXIT=0
+Returned to VT1

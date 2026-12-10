@@ -1,0 +1,24 @@
+#!/bin/bash
+# Every 5 s: memory, swap, PSI, top RSS, D-state tasks, GPU, new kernel
+# messages -> /var/log/hy320f-mon.log (synced, survives a hang + power-cycle).
+L=/var/log/hy320f-mon.log
+[ -f $L ] && mv -f $L $L.prev
+K=/var/log/hy320f-kmsg.log
+[ -f $K ] && mv -f $K $K.prev
+dmesg > $K
+last=$(wc -l < $K)
+while :; do
+	{
+		echo "=== $(date +%T) up $(cut -d' ' -f1 /proc/uptime) load $(cut -d' ' -f1-3 /proc/loadavg)"
+		grep -E '^(MemAvailable|MemFree|Cached|SwapFree|SwapTotal|Shmem|CmaFree):' /proc/meminfo | tr -s ' ' | tr '\n' ' '; echo
+		echo "psi mem: $(head -1 /proc/pressure/memory 2>/dev/null) | io: $(head -1 /proc/pressure/io 2>/dev/null)"
+		grep -E 'pswpin|pswpout|pgmajfault' /proc/vmstat | tr '\n' ' '; echo
+		ps -eo rss=,pcpu=,stat=,comm= --sort=-rss | head -6
+		ps -eo stat=,pid=,wchan:24=,comm= | awk '$1 ~ /^D/'
+		cat /sys/kernel/debug/dri/1/gem_names 2>/dev/null | tail -1
+	} >> $L
+	dmesg > $K.new; n=$(wc -l < $K.new)
+	[ "$n" -gt "$last" ] && tail -n +$((last+1)) $K.new >> $K; last=$n; rm -f $K.new
+	sync -f $L
+	sleep 5
+done

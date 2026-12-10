@@ -1,0 +1,15 @@
+2026-11-13T16:09:15.6753474+01:00 Phase Prepare
+2026-11-13T16:09:15.7934882+01:00 All test-plan image sizes and SHA-256 hashes match
+2026-11-13T16:09:16.0680524+01:00 Android build=Projector_20260312.160337 slot=_a boot_completed=1
+2026-11-13T16:09:30.9185709+01:00 is-userspace = yes
+2026-11-13T16:09:30.9647848+01:00 product = adt3
+2026-11-13T16:09:31.0058643+01:00 current-slot = a
+2026-11-13T16:09:31.0514203+01:00 snapshot-update-status = none
+2026-11-13T16:09:31.1051172+01:00 boot_b size = 0x4000000
+2026-11-13T16:09:31.1596418+01:00 vendor_boot_b size = 0x2000000
+2026-11-13T16:09:31.2055244+01:00 init_boot_b size = 0x800000
+2026-11-13T16:09:31.2551844+01:00 misc size = 0x1000000
+2026-11-13T16:09:31.2626574+01:00 Ready for approved Flash; Prepare rebooted Android but wrote no partitions
+2026-11-13T16:09:48.4366884+01:00 Phase Reboot
+2026-11-13T16:09:48.4836566+01:00 Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.001s

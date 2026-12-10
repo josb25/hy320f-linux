@@ -1,0 +1,6 @@
+# D-Bus-started services (xdg-desktop-portal and its backends) need the
+# Wayland display; labwc only tells the D-Bus daemon, not systemd.
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY &
+# The RustTV launcher is the TV interface: full screen, Skia on OpenGL ES
+# (Mali-G31, panfrost), redrawing only what changed.
+SLINT_BACKEND=winit-skia-opengl SLINT_SKIA_PARTIAL_RENDERING=1 SLINT_SKIA_OPAQUE_SURFACE=1 /usr/local/bin/rusttv-launcher-linux > /tmp/rusttv.log 2>&1 &

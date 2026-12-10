@@ -1,0 +1,11 @@
+[Unit]
+Description=HY320F: Home on Bluetooth remotes, pressed or held (tools/hy320f-homekey)
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/usr/local/sbin/hy320f-homekey
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

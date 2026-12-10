@@ -1,0 +1,40 @@
+{
+  "count": 4,
+  "overwritten": 0,
+  "records": [
+    {
+      "sequence": 0,
+      "type": 1,
+      "length": 72,
+      "command_le16": "0xf8ff",
+      "payload_sha256": "9d33c654f0545398afab8841cc3fc8f20e36abc46cd5fe63e28c20e58c4b7191"
+    },
+    {
+      "sequence": 1,
+      "type": 1,
+      "length": 72,
+      "command_le16": "0xf8ff",
+      "payload_sha256": "d25102cf435fb50c01ad6f5b450eedcff2ada42bf251d85f1c9c3878c1b5a504"
+    },
+    {
+      "sequence": 2,
+      "type": 1,
+      "length": 72,
+      "command_le16": "0xf8ff",
+      "payload_sha256": "05b745cc7d6ea068ce02b10a1c9c9f64c8abe245ab58cc6260c49df4117ffc68"
+    },
+    {
+      "sequence": 3,
+      "type": 1,
+      "length": 72,
+      "command_le16": "0xf8ff",
+      "payload_sha256": "3a9aa32c94293887a02217bb03c76875100d690b5510c44998190fdaf8c4d28c"
+    }
+  ],
+  "readback_verified": false,
+  "limits": [
+    "Wire type/sequence are retained without assuming reply correlation.",
+    "Command prefixes alone do not establish EDID readback.",
+    "Payload bytes omitted from this report."
+  ]
+}

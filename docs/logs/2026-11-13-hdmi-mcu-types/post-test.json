@@ -1,0 +1,17 @@
+{
+  "kernel": "Linux hy320f 6.18.62 #114 SMP PREEMPT Fri Nov 13 11:02:30 CET 2026 aarch64 GNU/Linux",
+  "emmc_read_only": "1",
+  "slots": [
+    {
+      "priority": 14,
+      "tries": 1,
+      "successful": 1
+    },
+    {
+      "priority": 15,
+      "tries": 0,
+      "successful": 0
+    }
+  ],
+  "kernel_fault_lines": []
+}

@@ -1,0 +1,5 @@
+V4L2 driver=cedrus card=cedrus capabilities=04208000
+Refusing a decoder/M2M node: this is not HDMI capture
+Capture unavailable: Operation not supported
+capture presented=0 stale/error drops=0 result=1
+decoder_rejection_exit=1

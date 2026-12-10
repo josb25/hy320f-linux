@@ -1,0 +1,16 @@
+Switching VT1 -> VT2
+CRTC 39, 1920x1080
+plane 33, type 1, fb 42, NV12 no
+plane 35, type 0, fb 0, NV12 yes
+mode=play path=CPU NV12 staging max_frames=100; hardware decode required
+[AVHWFramesContext @ 0xaaaae7aba8a0] Using V4L2 media driver cedrus (6.18.62) for S265
+first staged visible NV12 md5=d3e46f0336c0e499f5502d7a46ffebe5
+hardware frame: 1920x1080 DRM PRIME, object bytes=3133440, pitch=1920, UV offset=2088960
+frames=25 elapsed=2.093 s
+frames=50 elapsed=4.177 s
+frames=75 elapsed=6.260 s
+frames=100 elapsed=8.343 s
+Original UI plane restored
+frames=100 wall=8.679 s cpu=3.354 s sample_hash=f69e7593a3fed8ae result=0
+TEST_EXIT=0
+Returned to VT1

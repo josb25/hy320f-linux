@@ -1,0 +1,1 @@
+PASS: 112 native/C comparisons of operation order, intermediate writes and final bytes; offline only

@@ -1,0 +1,42 @@
+2026-11-11T18:01:13.4302378+01:00 Phase Prepare
+2026-11-11T18:01:13.5305013+01:00 All test-plan image sizes and SHA-256 hashes match
+2026-11-11T18:01:13.8222379+01:00 Android build=Projector_20260312.160337 slot=_a boot_completed=1
+2026-11-11T18:01:28.5510376+01:00 is-userspace = yes
+2026-11-11T18:01:28.6012968+01:00 product = adt3
+2026-11-11T18:01:28.6425180+01:00 current-slot = a
+2026-11-11T18:01:28.6850545+01:00 snapshot-update-status = none
+2026-11-11T18:01:28.7396364+01:00 boot_b size = 0x4000000
+2026-11-11T18:01:28.7946756+01:00 vendor_boot_b size = 0x2000000
+2026-11-11T18:01:28.8495224+01:00 init_boot_b size = 0x800000
+2026-11-11T18:01:28.9043425+01:00 misc size = 0x1000000
+2026-11-11T18:01:28.9120698+01:00 Ready to flash; no writes performed by Prepare
+2026-11-11T18:01:38.0689237+01:00 Phase Flash
+2026-11-11T18:01:38.1801644+01:00 All test-plan image sizes and SHA-256 hashes match
+2026-11-11T18:01:38.2714019+01:00 is-userspace = yes
+2026-11-11T18:01:38.3212833+01:00 product = adt3
+2026-11-11T18:01:38.3684881+01:00 current-slot = a
+2026-11-11T18:01:38.4154238+01:00 snapshot-update-status = none
+2026-11-11T18:01:38.4719173+01:00 boot_b size = 0x4000000
+2026-11-11T18:01:38.5247075+01:00 vendor_boot_b size = 0x2000000
+2026-11-11T18:01:38.5802522+01:00 init_boot_b size = 0x800000
+2026-11-11T18:01:38.6382080+01:00 misc size = 0x1000000
+2026-11-11T18:01:38.6481230+01:00 WRITE boot_b from boot-hy320f-arm64.img
+2026-11-11T18:01:40.3531766+01:00 Sending 'boot_b' (29852 KB)                        OKAY [  0.852s]
+Writing 'boot_b'                                   OKAY [  0.761s]
+Finished. Total time: 1.667s
+2026-11-11T18:01:40.3645917+01:00 WRITE vendor_boot_b from vendor_boot-hy320f-arm64.img
+2026-11-11T18:01:40.4477593+01:00 Sending 'vendor_boot_b' (18 KB)                    OKAY [  0.001s]
+Writing 'vendor_boot_b'                            OKAY [  0.007s]
+Finished. Total time: 0.029s
+2026-11-11T18:01:40.4615877+01:00 WRITE init_boot_b from init_boot-hy320f-arm64.img
+2026-11-11T18:01:40.5356194+01:00 Sending 'init_boot_b' (8 KB)                       OKAY [  0.001s]
+Writing 'init_boot_b'                              OKAY [  0.007s]
+Finished. Total time: 0.027s
+2026-11-11T18:01:40.5466241+01:00 WRITE misc from misc-one-shot.bin
+2026-11-11T18:01:40.6172422+01:00 Sending 'misc' (4 KB)                              OKAY [  0.001s]
+Writing 'misc'                                     OKAY [  0.008s]
+Finished. Total time: 0.029s
+2026-11-11T18:01:40.6254299+01:00 All four writes finished; unit remains in fastbootd
+2026-11-11T18:01:55.1592024+01:00 Phase Reboot
+2026-11-11T18:01:55.2625919+01:00 Rebooting                                          OKAY [  0.001s]
+Finished. Total time: 0.001s

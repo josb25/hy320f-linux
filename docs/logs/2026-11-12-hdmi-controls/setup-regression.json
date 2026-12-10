@@ -1,0 +1,1158 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "result": "PASS",
+  "case_count": 112,
+  "cases": [
+    {
+      "mode": 0,
+      "average": 0,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 0,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 0,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 0,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 1,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 1,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 1,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 1,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 50,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 50,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 50,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 50,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 63,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 63,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 63,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 0,
+      "average": 63,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 0,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 0,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 0,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 0,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 1,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 1,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 1,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 1,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 50,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 50,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 50,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 50,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 63,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 63,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 63,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 1,
+      "average": 63,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 0,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 0,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 0,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 0,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 1,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 1,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 1,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 1,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 50,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 50,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 50,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 50,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 63,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 63,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 63,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 2,
+      "average": 63,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 0,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 0,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 0,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 0,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 1,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 1,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 1,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 1,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 50,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 50,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 50,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 50,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 63,
+      "seed": 0,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 63,
+      "seed": 85,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 63,
+      "seed": 170,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "mode": 3,
+      "average": 63,
+      "seed": 255,
+      "operations": 31,
+      "native_byte_writes": 31,
+      "touched_bytes": 25
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        1023,
+        1023,
+        1023,
+        1023
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        876,
+        36,
+        42
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        0,
+        762,
+        22,
+        46
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        256,
+        512,
+        768,
+        255
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 0,
+      "seed": 0,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 0,
+      "seed": 85,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 0,
+      "seed": 170,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 0,
+      "seed": 255,
+      "operations": 36,
+      "native_byte_writes": 36,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 1,
+      "seed": 0,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 1,
+      "seed": 85,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 1,
+      "seed": 170,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    },
+    {
+      "coefficients": [
+        341,
+        682,
+        1,
+        1022
+      ],
+      "auto_eq": 1,
+      "seed": 255,
+      "operations": 39,
+      "native_byte_writes": 39,
+      "touched_bytes": 8
+    }
+  ],
+  "sha256": {
+    "lib_dp_hdmirx.so": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39",
+    "lib_dp_reg.so": "83ffddab565dea2af36c1f3ad16a908b31c4941f5fbe356a8a32477cf29700e6",
+    "test-rx-setup.c": "098c6b07652ab87b810236c3bd80a8f1514ea69a9701da73b168b1ff74964277",
+    "h726-rx-setup.h": "9b7b3defaf7127184bd7812167caa3cfe59585c9a42f03e55baa934f6e5b5bb3",
+    "h726-rx-setup-data.h": "c64e0e350bd7788177fe6935a3a3afbbe11132601fe795cd026d4a7f19463daa",
+    "trace-rx-init.py": "69efb7ed0910e60935e0c8439f1f53fe93cd16ae068a3076e6d2b06a7530ba68",
+    "check-rx-native.py": "b83bcd85f939fa793969e9e16bfc69485a23fb89cb60d6cba3c55714f0f8205f"
+  },
+  "limits": [
+    "simulated register RAM; no real clock/reset/PLL behavior",
+    "does not implement runtime EQ calibration, signal state machine, IRQs or video routing",
+    "not hardware bring-up or latency validation"
+  ]
+}

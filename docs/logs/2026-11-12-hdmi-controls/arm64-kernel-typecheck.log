@@ -1,0 +1,5 @@
+make: Entering directory '/build/linux-6.18.62'
+make[1]: Entering directory '/build/h726-controls-typecheck.QQASAB'
+  CC [M]  typecheck.o
+make[1]: Leaving directory '/build/h726-controls-typecheck.QQASAB'
+make: Leaving directory '/build/linux-6.18.62'

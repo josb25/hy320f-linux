@@ -1,0 +1,13 @@
+           CPU0       CPU1       CPU2       CPU3       
+ 12:       1001       1126       1264       1312 GIC-0  27 Level     arch_timer
+ 15:         45          0          0          0 GIC-0  73 Level     sunxi-mmc
+ 16:        538          0          0          0 GIC-0  64 Level     musb-hdrc.1.auto
+IPI0:        75         66         49         56       Rescheduling interrupts
+IPI1:       476        344        464        280       Function call interrupts
+IPI2:         0          0          0          0       CPU stop interrupts
+IPI3:         0          0          0          0       CPU stop NMIs
+IPI4:         0          0          0          0       Timer broadcast interrupts
+IPI5:         0          0          0          0       IRQ work interrupts
+IPI6:         0          0          0          0       CPU backtrace interrupts
+IPI7:         0          0          0          0       KGDB roundup interrupts
+Err:          0

@@ -1,0 +1,30 @@
+02001000-02001fff : 2001000.clock-controller clock-controller@2001000
+02600000-026003ff : serial
+04022000-04022fff : 4022000.mmc mmc@4022000
+04100000-041003ff : usb@4100000
+  04100000-041003ff : musb-hdrc.1.auto usb@4100000
+04100400-041004ff : 4100400.phy phy_ctrl
+04101800-041018ff : 4100400.phy pmu0
+40000000-47ffffff : System RAM
+  42000000-4388ffff : Kernel code
+  43890000-43b1ffff : reserved
+  43b20000-43d6ffff : Kernel data
+  44000000-4402ffff : reserved
+  44100000-44100fff : reserved
+48000000-48bfffff : reserved
+  48200000-483fffff : reserved
+  48600000-48afffff : reserved
+48c00000-78ffffff : System RAM
+79000000-7bffffff : reserved
+  7a53c000-7ad24fff : reserved
+  7ad26000-7b11afff : reserved
+  7b11c000-7b510fff : reserved
+7c000000-7fffffff : System RAM
+  7cb2c000-7fdfffff : reserved
+  7fe06000-7fe08fff : reserved
+  7fe09000-7fe09fff : reserved
+  7fe0c000-7fe0dfff : reserved
+  7fe0e000-7fe0efff : reserved
+  7fe0f000-7fe22fff : reserved
+  7fe23000-7fe27fff : reserved
+  7fe28000-7fffffff : reserved

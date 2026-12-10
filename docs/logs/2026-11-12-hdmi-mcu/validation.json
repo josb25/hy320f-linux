@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-12",
+  "state": "prepared, no new flash or MCU packet sent",
+  "kernel_version": "#define UTS_VERSION \"#104 SMP PREEMPT Thu Nov 12 13:52:07 CET 2026\"",
+  "kernel_recovery_tool": "vmlinux-to-elf 1.4.0, isolated WSL venv",
+  "stock_runtime": [
+    "/dev/mcu_comm char device 509:0 present",
+    "3003000.msgbox bound to sunxi-msgbox-amp",
+    "3003000.msgbox.sunxi,cpus-msgbox.1.257 bound to sunxi_arisc_rpm"
+  ],
+  "kernel_symbols": {
+    "sunxi_arisc_rpm_send": "0xc0daa9dc",
+    "sunxi_arisc_rpm_cb": "0xc0daacac",
+    "sunxi_msgbox_probe": "0xc0da980c",
+    "sunxi_msgbox_irq": "0xc0da9f58"
+  },
+  "source_refs": [
+    "https://github.com/Noooooob233/tina-d1-linux-5.4/blob/2dc38b864259d85f5b72cfd0362ded763be6f0b8/drivers/misc/sunxi-tvutils/arisc_rpm/sunxi_arisc_rpm.c",
+    "https://github.com/Noooooob233/tina-d1-linux-5.4/blob/2dc38b864259d85f5b72cfd0362ded763be6f0b8/drivers/rpmsg/sunxi_amp.c"
+  ],
+  "checks": [
+    "sanitized framing lengths 0..128, malformed count/drop/resync and command filtering pass",
+    "synthetic and observed receiver fixtures pass; 12 Python checks pass",
+    "unverified diagnostic mapping rejected before device access",
+    "ARM32 ioctl ABI assertions compile; AArch64 tools compile with Werror",
+    "ordinary and MCU-enabled CCU branches compile W1",
+    "MCU module W1, checkpatch, full kernel/DTB/module and image bounds pass",
+    "all test-plan image hashes verified offline"
+  ],
+  "unverified_diagnostic": {
+    "file": "E:\\HY320F-analysis\\2026-11-12\\mcu-status-v2\\state.json",
+    "valid_hardware_observation": false,
+    "reason": "DP register helper may silently return zero for unmapped mailbox addresses; metadata query denied to Android shell"
+  },
+  "files": {
+    "work/stock/zImage": {
+      "bytes": 40524436,
+      "sha256": "ad3451bfc523d1ac2c0a92e82426edee7e773a58b280c1fa94601aaafea6e0d8"
+    },
+    "work/hdmi/stock-kernel.elf": {
+      "bytes": 46994491,
+      "sha256": "4d8fcd7d67144a06cb1510b9fdf8dc702f3d820716d4861af45c7e88b3f564d9"
+    },
+    "work/brandy/clock_autogen.h": {
+      "bytes": 154470,
+      "sha256": "5dfea89dbc5fb86cb22f95586c35f13ad02155eeee1e686dd2f7ab17c10ea869"
+    },
+    "work/hdmi/rpm-send-stock.txt": {
+      "bytes": 2025,
+      "sha256": "bd51f6d5a69bc9eab019e70bd791104ac1278a7de3d6727954134eebe909de26"
+    },
+    "work/hdmi/rpm-receive-stock.txt": {
+      "bytes": 8097,
+      "sha256": "a352571b1a21c84d53f82e678c5156d13eaf5f0bdbecbece30547997d25ff5a9"
+    },
+    "work/hdmi/msgbox-irq-stock.txt": {
+      "bytes": 10630,
+      "sha256": "4ebfda8d4ccbcec7c2abd197c277fa26598e5212ee17d1bfd18e447ec9a51c82"
+    },
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-hdmi-mcu.c": {
+      "bytes": 13012,
+      "sha256": "d62c6697c8bc50b7f70f29ea70cd81eb08b9586612a9c2adc12fe9a8a97146e4"
+    },
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rpm.h": {
+      "bytes": 3830,
+      "sha256": "3bacb13f005caf2e5e19016ba04c9df31a778247a591650bd8c29df04e63212a"
+    },
+    "kernel/include/uapi/linux/h726-hdmi-mcu.h": {
+      "bytes": 1013,
+      "sha256": "b612459d9854b480d6ec783fa9a74dc0d737beb699106c24892cea825468ceea"
+    },
+    "kernel/drivers/clk/sunxi-ng/ccu-sun50i-h726.c": {
+      "bytes": 24662,
+      "sha256": "102af0f97c3d5c859549fe5f4169732176d27d956c41ec2413c48600b511c286"
+    }
+  },
+  "limits": [
+    "no transport runtime test yet",
+    "receiver PHY and VINCAP/SVP path remain unimplemented",
+    "no EDID publication, HPD change, MCU reset or live module change performed"
+  ],
+  "receiver_trace": {
+    "local_symbols": "recovered from .gnu_debugdata",
+    "mac_init": "0xe128",
+    "phy_init": "0xe1e0",
+    "phase": "0xe318",
+    "eq_init": "0xe350",
+    "applied_to_hardware": false
+  }
+}

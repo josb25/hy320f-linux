@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config VIDEO_H726_HDMIRX_OBSERVER
+	tristate "Experimental Allwinner H726 HDMI receiver handoff observer"
+	depends on VIDEO_DEV && OF
+	select MEDIA_CONTROLLER
+	select VIDEO_V4L2_SUBDEV_API
+	depends on ARCH_SUNXI || COMPILE_TEST
+	help
+	  Read-only receiver status for supervised experiments after a separate
+	  owner has initialized PHY, DDC and clocks. Does not provide capture,
+	  publish EDID, assert hot-plug, or configure the display pipeline.
+	  The HY320F device-tree node is disabled by default.
+
+config VIDEO_H726_HDMI_MCU
+	tristate "Experimental initialized-firmware H726 HDMI MCU transport"
+	depends on OF
+	depends on ARCH_SUNXI || COMPILE_TEST
+	help
+	  Adopt only the exclusive ARM/ARISC FIFO 1 after a separately
+	  verified firmware/clock handoff. Does not start/reset firmware,
+	  initialize HDMI PHY, or configure the display pipeline.
+	  The HY320F node and all transmission are disabled by default.

@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><decoration>server</decoration></core>
+  <keyboard>
+    <default />
+    <!-- Remote Home: bring the RustTV home screen to the front. -->
+    <keybind key="XF86HomePage">
+      <action name="ForEach">
+        <query title="RustTV" />
+        <then>
+          <action name="Raise" />
+          <action name="Focus" />
+        </then>
+      </action>
+      <!-- Close any page or menu and show the tiles. -->
+      <action name="Execute" command="rusttv-launcher-linux --home" />
+    </keybind>
+    <!-- Home held (the remote's daemon and the launcher's game controller
+         reader send XF86Launch1 for it): the launcher's overlay over the
+         app in front (its size, the volume, closing it), or closes it. The
+         launcher stays behind. -->
+    <keybind key="XF86Launch1">
+      <action name="Execute" command="rusttv-launcher-linux --app-menu" />
+    </keybind>
+    <!-- Keyboards: the Super key alone is Home, Super+Escape the app overlay. -->
+    <keybind key="Super_L" onRelease="yes">
+      <action name="ForEach">
+        <query title="RustTV" />
+        <then>
+          <action name="Raise" />
+          <action name="Focus" />
+        </then>
+      </action>
+      <action name="Execute" command="rusttv-launcher-linux --home" />
+    </keybind>
+    <keybind key="W-Escape">
+      <action name="Execute" command="rusttv-launcher-linux --app-menu" />
+    </keybind>
+    <!-- Remote power key: the launcher's power menu over the tiles (logind
+         ignores the key: /etc/systemd/logind.conf.d/hy320f-power.conf). -->
+    <keybind key="XF86PowerOff">
+      <action name="ForEach">
+        <query title="RustTV" />
+        <then>
+          <action name="Raise" />
+          <action name="Focus" />
+        </then>
+      </action>
+      <action name="Execute" command="rusttv-launcher-linux --power" />
+    </keybind>
+    <!-- Remote volume keys: through the launcher (wpctl and its volume bar).
+         Overrides the default bindings, which call amixer (not installed). -->
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="rusttv-launcher-linux --volume up" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="rusttv-launcher-linux --volume down" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="rusttv-launcher-linux --volume mute" /></keybind>
+    <!-- The remote's focus keys (config/hy320f-ir.toml): the lens motor
+         (tools/hy320f-focus.c), through the launcher for its test pattern
+         (config/rusttv/hy320f-device.toml); held, labwc repeats them. -->
+    <keybind key="XF86Launch3"><action name="Execute" command="rusttv-launcher-linux --control projector/focus left" /></keybind>
+    <keybind key="XF86Launch4"><action name="Execute" command="rusttv-launcher-linux --control projector/focus right" /></keybind>
+  </keyboard>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

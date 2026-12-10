@@ -1,0 +1,33 @@
+--- a/video/decode/vd_lavc.c
++++ b/video/decode/vd_lavc.c
+@@ -487,6 +487,30 @@
+ 
+         if (hw_ctx && hw_ctx->av_device_ref)
+             return av_buffer_ref(hw_ctx->av_device_ref);
++
++        // V4L2 request decoding and DRM PRIME rendering use different device
++        // types. Keep the VO's DRM context and create the decoder separately.
++        // This prototype is explicit-only and requires DRM PRIME VO support.
++        const char *device_name = av_hwdevice_get_type_name(hwdec->lavc_device);
++        if (!autoprobe && device_name &&
++            strcmp(device_name, "v4l2request") == 0 &&
++            hwdec->pix_fmt == AV_PIX_FMT_DRM_PRIME)
++        {
++            const struct mp_hwdec_ctx *render_ctx =
++                hwdec_devices_get_by_imgfmt_and_type(ctx->hwdec_devs, imgfmt,
++                                                     AV_HWDEVICE_TYPE_DRM);
++            if (render_ctx && render_ctx->av_device_ref) {
++                AVBufferRef *ref = NULL;
++                int ret = av_hwdevice_ctx_create(&ref, hwdec->lavc_device,
++                                                 NULL, NULL, 0);
++                if (ret < 0) {
++                    MP_VERBOSE(vd, "V4L2 request decoder device failed: %s\n",
++                               av_err2str(ret));
++                    av_buffer_unref(&ref);
++                }
++                return ref;
++            }
++        }
+     }
+ 
+     return NULL;

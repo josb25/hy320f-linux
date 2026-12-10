@@ -1,0 +1,96 @@
+● Video  --vid=1  (hevc 1920x1080 24 fps) [default]
+[vo/gpu] Probing for best GPU context.
+[vo/gpu/opengl] Initializing GPU context 'wayland'
+[vo/gpu/wayland] Registered interface wl_compositor at version 6
+[vo/gpu/wayland] Registered interface zwp_tablet_manager_v2 at version 1
+[vo/gpu/wayland] Registered interface zxdg_decoration_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wp_viewporter at version 1
+[vo/gpu/wayland] Registered interface wp_fractional_scale_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wl_shm at version 1
+[vo/gpu/wayland] Registered interface wl_seat at version 8
+[vo/gpu/wayland] Registered interface wl_data_device_manager at version 3
+[vo/gpu/wayland] Registered interface wp_cursor_shape_manager_v1 at version 2
+[vo/gpu/wayland] Registered interface zwp_idle_inhibit_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wl_subcompositor at version 1
+[vo/gpu/wayland] Registered interface xdg_activation_v1 at version 1
+[vo/gpu/wayland] Registered interface wp_content_type_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wp_presentation at version 2
+[vo/gpu/wayland] Registered interface wp_color_manager_v1 at version 2
+[vo/gpu/wayland] Registered interface wp_fifo_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wp_single_pixel_buffer_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface wp_color_representation_manager_v1 at version 1
+[vo/gpu/wayland] Registered interface zwp_linux_dmabuf_v1 at version 4
+[vo/gpu/wayland] Registered interface xdg_wm_base at version 6
+[vo/gpu/wayland] Registered interface wl_output at version 4
+[vo/gpu/wayland] Registered interface zwp_text_input_manager_v3 at version 1
+[vo/gpu/wayland] Compositor supports parametric image description creator.
+[vo/gpu/wayland] Compositor supports setting mastering display primaries.
+[vo/gpu/wayland] Registered output  LVDS-1-unbekannt (LVDS-1) (0x41):
+[vo/gpu/wayland] 	x: 0px, y: 0px
+[vo/gpu/wayland] 	w: 1920px (0mm), h: 1080px (0mm)
+[vo/gpu/wayland] 	transform: 0
+[vo/gpu/wayland] 	scale: 1.000000
+[vo/gpu/wayland] 	Hz: 60.000000
+[vo/gpu/wayland] Preferred surface feedback received:
+[vo/gpu/wayland] transfer: gamma2.2, primaries: bt.709
+[vo/gpu/wayland] transfer: min_luma=0.200000, max_luma=80.000000, ref_luma=80.000000
+[vo/gpu/wayland] target: min_luma=0.200000, max_luma=80.000000, max_cll=80.000000, max_fall=80.000000
+[vo/gpu/wayland]         raw prims: red.x=0.640000,   red.y=0.330000,
+[vo/gpu/wayland]                    green.x=0.300000, green.y=0.600000,
+[vo/gpu/wayland]                    blue.x=0.150000,  blue.y=0.060000,
+[vo/gpu/wayland]                    white.x=0.312700, white.y=0.329000
+[vo/gpu/wayland] Enabling server decorations
+[vo/gpu/wayland] Enabling server decorations
+[vo/gpu/wayland] Obtained preferred fractional scale, 1.000000, from the compositor.
+[vo/gpu/opengl] EGL_VERSION=1.5
+[vo/gpu/opengl] EGL_VENDOR=Mesa Project
+[vo/gpu/opengl] EGL_CLIENT_APIS=OpenGL OpenGL_ES 
+[vo/gpu/opengl] Trying to create Desktop OpenGL context.
+[vo/gpu/wayland] GL_VERSION='3.1 Mesa 26.1.6-1'
+[vo/gpu/wayland] Detected desktop OpenGL 3.1.
+[vo/gpu/wayland] GL_VENDOR='Mesa'
+[vo/gpu/wayland] GL_RENDERER='Mali-G31 MC1 (Panfrost)'
+[vo/gpu/wayland] GL_SHADING_LANGUAGE_VERSION='1.40'
+[vo/gpu/wayland] Loaded extension GL_ARB_sync.
+[vo/gpu/wayland] Loaded extension GL_ARB_timer_query.
+[vo/gpu/wayland] Loaded extension GL_ARB_invalidate_subdata.
+[vo/gpu/wayland] Loaded extension GL_ARB_get_program_binary.
+[vo/gpu/wayland] Loaded extension GL_ARB_buffer_storage.
+[vo/gpu/wayland] Loaded extension GL_ARB_shader_image_load_store.
+[vo/gpu/wayland] Loaded extension GL_ARB_shader_storage_buffer_object.
+[vo/gpu/wayland] Loaded extension GL_ARB_arrays_of_arrays.
+[vo/gpu/wayland] Loaded extension GL_ARB_debug_output.
+[vo/gpu/wayland] Loaded extension GL_KHR_debug.
+[vo/gpu] Testing FBO format rgba16f
+[vo/gpu] Using FBO format rgba16f.
+[vo/gpu/wayland] Preferred surface feedback received:
+[vo/gpu/wayland] transfer: gamma2.2, primaries: bt.709
+[vo/gpu/wayland] transfer: min_luma=0.010000, max_luma=200.000000, ref_luma=200.000000
+[vo/gpu/wayland] target: min_luma=0.010000, max_luma=200.000000, max_cll=200.000000, max_fall=200.000000
+[vo/gpu/wayland]         raw prims: red.x=0.640000,   red.y=0.330000,
+[vo/gpu/wayland]                    green.x=0.300000, green.y=0.600000,
+[vo/gpu/wayland]                    blue.x=0.150000,  blue.y=0.060000,
+[vo/gpu/wayland]                    white.x=0.312700, white.y=0.329000
+[vo/gpu] Assuming 60.000000 FPS for display sync.
+[vd] Container reported FPS: 24.000000
+[vd] Codec list:
+[vd]     hevc - HEVC (High Efficiency Video Coding)
+[vd]     hevc_v4l2m2m (hevc) - V4L2 mem2mem HEVC decoder wrapper
+[vd] Opening decoder hevc
+[vd] Looking at hwdec hevc-v4l2request...
+[vo/gpu] Loading hwdec drivers for format: 'drm_prime'
+[vo/gpu] Loading hwdec driver 'drmprime'
+[vo/gpu/drmprime] Using EGL dmabuf interop via GL_EXT_EGL_image_storage
+[vo/gpu/drmprime] Using DRM device: /dev/dri/renderD128
+[vo/gpu] Loading hwdec driver 'drmprime-overlay'
+[vo/gpu/drmprime-overlay] Failed to retrieve DRM fd from native display.
+[vo/gpu] Loading failed.
+[vd] Could not create device.
+Software decoding fallback is disabled.
+[vd] Detected 4 logical cores.
+[vd] Requesting 5 threads for decoding.
+[vd] Selected decoder: hevc - HEVC (High Efficiency Video Coding)
+[vo/gpu/wayland] Deregistering output  LVDS-1-unbekannt (LVDS-1) (0x41)
+[vo/gpu/wayland] Deregistering seat 0xb
+: 00:00:00 / 00:00:08 (0%)
+Exiting... (Errors when loading file)

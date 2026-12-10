@@ -1,0 +1,186 @@
+#!/usr/bin/python3 -I
+"""HY320F: Home on Bluetooth remotes and keyboards, pressed or held.
+
+A Bluetooth remote's Home goes straight to the compositor, which shows the
+home screen at once, so holding it could never open the launcher's overlay
+over the app in front. This daemon takes over every keyboard device that
+has a Home key (EVIOCGRAB) and passes its keys on through a uinput
+keyboard, unchanged, except Home: it goes out only on release, as Home when
+let go before HOLD, and as KEY_PROG1 (XF86Launch1, the overlay;
+config/labwc/rc.xml) once HOLD is reached, with no Home after. The
+remote's focus keys send KEY_PROG1/KEY_PROG2 themselves; they go out as
+KEY_PROG3/KEY_PROG4 (the lens focus, as the IR remote's), so that only a
+held Home opens the overlay.
+
+New device nodes are looked for every RESCAN (a remote that connects
+later), so its keys pass through here from its first press. A device is
+taken over only while none of its keys is down: grabbing between a press
+and its release would leave that key held in the compositor, which then
+drops every further press of it (labwc merges keyboards into one group). Skipped: devices another program grabbed (the IR remote's
+hy320f-irkeys), uinput devices made here or by irkeys, game controllers
+(the launcher reads those), and pointers (devices that move one). Only
+keys pass through: a remote keyboard's scroll axes are dropped.
+"""
+
+import fcntl
+import glob
+import os
+import select
+import struct
+import time
+
+EVIOCGRAB = 0x40044590
+UI_SET_EVBIT, UI_SET_KEYBIT = 0x40045564, 0x40045565
+UI_DEV_CREATE, UI_DEV_DESTROY = 0x5501, 0x5502
+EV_SYN, EV_KEY, EV_REL = 0x00, 0x01, 0x02
+REL_X = 0x00
+INPUT_EVENT = struct.Struct("llHHi")
+
+KEY_HOMEPAGE, KEY_PROG1 = 172, 148
+# The remote's focus keys -> KEY_PROG3/KEY_PROG4 (XF86Launch3/4: hy320f-focus).
+RENAMED = {148: 202, 149: 203}
+BTN_GAMEPAD = 0x130
+KEY_MAX = 0x2FF
+HOLD = 0.6  # s of holding Home before the overlay opens
+RESCAN = 0.25  # s between looks for new device nodes
+NAME = b"hy320f-homekey"
+
+
+def ioc_read(nr, size):
+    return 0x80000000 | (size << 16) | (ord("E") << 8) | nr
+
+
+def name_of(fd):
+    buf = bytearray(256)
+    fcntl.ioctl(fd, ioc_read(0x06, len(buf)), buf)
+    return bytes(buf).split(b"\0", 1)[0]
+
+
+def bits(fd, ev, count):
+    buf = bytearray((count + 7) // 8)
+    fcntl.ioctl(fd, ioc_read(0x20 + ev, len(buf)), buf)
+    return lambda code: bool(buf[code // 8] & (1 << (code % 8)))
+
+
+def keys_down(fd):
+    buf = bytearray((KEY_MAX + 1 + 7) // 8)
+    fcntl.ioctl(fd, ioc_read(0x18, len(buf)), buf)  # EVIOCGKEY
+    return any(buf)
+
+
+def wanted(fd):
+    """A keyboard with Home: not ours, not a controller, no pointer."""
+    name = name_of(fd)
+    if name.startswith(b"hy320f-"):
+        return False
+    types = bits(fd, 0, 32)
+    if not types(EV_KEY):
+        return False
+    # A pointer (it moves): its movement would be lost here.
+    if types(EV_REL) and bits(fd, EV_REL, 16)(REL_X):
+        return False
+    keys = bits(fd, EV_KEY, KEY_MAX + 1)
+    return keys(KEY_HOMEPAGE) and not keys(BTN_GAMEPAD)
+
+
+def make_keyboard():
+    fd = os.open("/dev/uinput", os.O_WRONLY)
+    fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+    for code in range(1, KEY_MAX):
+        fcntl.ioctl(fd, UI_SET_KEYBIT, code)
+    # struct uinput_user_dev: name, id (bus, vendor, product, version), ff_effects_max, abs arrays
+    os.write(fd, struct.pack("80sHHHHi", NAME, 0x05, 1, 1, 1, 0) + bytes(64 * 4 * 4))
+    fcntl.ioctl(fd, UI_DEV_CREATE)
+    return fd
+
+
+def scan(open_devices, skipped):
+    """Grabs new keyboards with Home into open_devices ({fd: path}).
+
+    skipped holds the nodes already looked at and not wanted, so that each
+    node is opened once; a node that goes away is forgotten.
+    """
+    present = set(glob.glob("/dev/input/event*"))
+    skipped &= present
+    known = set(open_devices.values())
+    for path in sorted(present - known - skipped):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            if not wanted(fd):
+                skipped.add(path)
+                os.close(fd)
+                continue
+            if keys_down(fd):
+                # Mid-press: look again on the next round.
+                os.close(fd)
+                continue
+            fcntl.ioctl(fd, EVIOCGRAB, 1)
+        except OSError:
+            # Grabbed elsewhere (irkeys) or gone already.
+            os.close(fd)
+            continue
+        open_devices[fd] = path
+        print(f"taking over {path} ({name_of(fd).decode(errors='replace')})", flush=True)
+
+
+def main():
+    keyboard = make_keyboard()
+
+    def send(code, value):
+        os.write(keyboard, INPUT_EVENT.pack(0, 0, EV_KEY, code, value))
+        os.write(keyboard, INPUT_EVENT.pack(0, 0, EV_SYN, 0, 0))
+
+    devices = {}
+    skipped = set()
+    scanned = 0.0
+    # Since when Home is down, while nothing went out for it yet.
+    home_down = None
+    try:
+        while True:
+            now = time.monotonic()
+            if now - scanned >= RESCAN:
+                scan(devices, skipped)
+                scanned = now
+            timeout = RESCAN - (now - scanned)
+            if home_down is not None:
+                timeout = min(timeout, max(0.0, home_down + HOLD - now))
+            ready, _, _ = select.select(list(devices), [], [], max(0.0, timeout))
+            now = time.monotonic()
+            if home_down is not None and now - home_down >= HOLD:
+                send(KEY_PROG1, 1)
+                send(KEY_PROG1, 0)
+                home_down = None
+            for fd in ready:
+                try:
+                    data = os.read(fd, INPUT_EVENT.size * 64)
+                except OSError:
+                    data = b""
+                if not data:
+                    # Disconnected: let go of it; a reconnect is found again.
+                    print(f"lost {devices.pop(fd)}", flush=True)
+                    os.close(fd)
+                    continue
+                for offset in range(0, len(data) - INPUT_EVENT.size + 1, INPUT_EVENT.size):
+                    _, _, kind, code, value = INPUT_EVENT.unpack_from(data, offset)
+                    if kind != EV_KEY:
+                        continue
+                    if code == KEY_HOMEPAGE:
+                        if value == 1:
+                            home_down = now
+                        elif value == 0 and home_down is not None:
+                            send(KEY_HOMEPAGE, 1)
+                            send(KEY_HOMEPAGE, 0)
+                            home_down = None
+                        continue
+                    # The compositor repeats held keys itself.
+                    if value in (0, 1):
+                        send(RENAMED.get(code, code), value)
+    finally:
+        fcntl.ioctl(keyboard, UI_DEV_DESTROY)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HY320F HDMI displayed-frame counter</title>
+<style>html,body{margin:0;overflow:hidden;background:#000;color:#fff;font:20px system-ui}canvas{display:block;width:100vw;height:100vh}button{position:fixed;right:20px;bottom:20px;padding:12px;font:inherit}</style>
+<canvas id="pattern"></canvas><button id="full">Fullscreen</button>
+<script>
+const canvas=document.getElementById('pattern'),ctx=canvas.getContext('2d');
+let frame=0,last=0,interval=16.667;
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+addEventListener('resize',resize);resize();
+document.getElementById('full').onclick=()=>document.documentElement.requestFullscreen();
+function draw(now){
+  if(last)interval=interval*.95+(now-last)*.05;last=now;
+  const w=canvas.width,h=canvas.height,gray=frame^(frame>>>1);
+  const bits=[1,0,1,0,0,1,0,1]; // fixed A5 prefix, left to right
+  let parity=0;
+  for(let b=15;b>=0;b--){const v=(gray>>>b)&1;bits.push(v);parity^=v;}
+  bits.push(parity);
+  ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
+  const x0=w*.05,y0=h*.30,bw=w*.90/25,bh=h*.28;
+  for(let b=0;b<25;b++){ctx.fillStyle=bits[b]?'#fff':'#000';ctx.fillRect(x0+b*bw,y0,Math.ceil(bw),bh);}
+  ctx.fillStyle='#fff';ctx.font=`bold ${Math.round(h*.09)}px monospace`;
+  ctx.fillText(`FRAME ${String(frame).padStart(5,'0')}`,w*.05,h*.18);
+  ctx.font=`${Math.round(h*.035)}px system-ui`;
+  ctx.fillText(`requestAnimationFrame: ${(1000/interval).toFixed(2)} Hz`,w*.05,h*.70);
+  ctx.fillText('Mirror the HDMI source and film both displays together.',w*.05,h*.79);
+  ctx.fillText('Measure displayed-frame age; absolute input latency needs calibration.',w*.05,h*.86);
+  frame=(frame+1)&65535;requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>

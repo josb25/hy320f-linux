@@ -1,0 +1,104 @@
+{
+  "result": "PASS",
+  "table_samples": 4096,
+  "texture": "float16 with linear filtering",
+  "domain": "sqrt(linear/source_peak)",
+  "profiles": [
+    {
+      "source_nits": 100,
+      "target_nits": 48,
+      "input_cases": 40520,
+      "max_gamma22_8bit_code_error": 0.04458192940421323,
+      "worst_input_nits": 2.5e-07
+    },
+    {
+      "source_nits": 203,
+      "target_nits": 80,
+      "input_cases": 40595,
+      "max_gamma22_8bit_code_error": 0.058515306164044115,
+      "worst_input_nits": 1.1418749999999998e-06
+    },
+    {
+      "source_nits": 400,
+      "target_nits": 100,
+      "input_cases": 40668,
+      "max_gamma22_8bit_code_error": 0.062196165355944154,
+      "worst_input_nits": 1e-06
+    },
+    {
+      "source_nits": 600,
+      "target_nits": 100,
+      "input_cases": 40713,
+      "max_gamma22_8bit_code_error": 0.0747833801276861,
+      "worst_input_nits": 1.5e-06
+    },
+    {
+      "source_nits": 1000,
+      "target_nits": 48,
+      "input_cases": 40770,
+      "max_gamma22_8bit_code_error": 0.13261520778687383,
+      "worst_input_nits": 2.5e-06
+    },
+    {
+      "source_nits": 1000,
+      "target_nits": 80,
+      "input_cases": 40770,
+      "max_gamma22_8bit_code_error": 0.1080552514008399,
+      "worst_input_nits": 2.5e-06
+    },
+    {
+      "source_nits": 1000,
+      "target_nits": 100,
+      "input_cases": 40770,
+      "max_gamma22_8bit_code_error": 0.09432904370357711,
+      "worst_input_nits": 2.5e-06
+    },
+    {
+      "source_nits": 1000,
+      "target_nits": 203,
+      "input_cases": 40770,
+      "max_gamma22_8bit_code_error": 0.06927541465139966,
+      "worst_input_nits": 2.5e-06
+    },
+    {
+      "source_nits": 4000,
+      "target_nits": 100,
+      "input_cases": 40924,
+      "max_gamma22_8bit_code_error": 0.17713690981289384,
+      "worst_input_nits": 1e-05
+    },
+    {
+      "source_nits": 4000,
+      "target_nits": 203,
+      "input_cases": 40924,
+      "max_gamma22_8bit_code_error": 0.13008965633021108,
+      "worst_input_nits": 1e-05
+    },
+    {
+      "source_nits": 10000,
+      "target_nits": 48,
+      "input_cases": 41023,
+      "max_gamma22_8bit_code_error": 0.37451181533432276,
+      "worst_input_nits": 2.5e-05
+    },
+    {
+      "source_nits": 10000,
+      "target_nits": 100,
+      "input_cases": 41023,
+      "max_gamma22_8bit_code_error": 0.2686524999030324,
+      "worst_input_nits": 2.5e-05
+    },
+    {
+      "source_nits": 10000,
+      "target_nits": 1000,
+      "input_cases": 41023,
+      "max_gamma22_8bit_code_error": 0.09432904370357584,
+      "worst_input_nits": 2.5e-05
+    }
+  ],
+  "header_sha256": "71dfe8e515cad1725c1387293e5f1f2d4d793f146bfc2cb7ea806ac342ca1bed",
+  "limits": [
+    "Numerical component-curve qualification only; GPU shader pixels/timing still need validation.",
+    "Does not cover dynamic peak detection, calibration, gamut conversion or ten-bit display output."
+  ]
+}

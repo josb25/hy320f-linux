@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+#
+# hy320f-cpufreq: keep schedutil from thrashing CPU clocks under Panfrost.
+#
+# 1. Raise schedutil rate_limit_us to 20 ms (avoid constant DCDC2/PLL ramps).
+# 2. Disable the RT minimum-clock boost for Panfrost's SCHED_FIFO IRQ threads
+#    (via uclamp when CONFIG_UCLAMP_TASK is enabled, otherwise by moving the
+#    irq/*-panfrost threads to SCHED_OTHER).
+set -u
+
+R=/sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us
+n=0
+while [ ! -w "$R" ] && [ "$n" -lt 30 ]; do
+	sleep 1
+	n=$((n + 1))
+done
+if [ -w "$R" ]; then
+	echo 20000 > "$R" && echo "hy320f-cpufreq: schedutil rate_limit_us=20000"
+else
+	echo "hy320f-cpufreq: warning: $R not writable after 30 s"
+fi
+
+# Unlock 1512/1608 MHz boost OPPs only when the thermal sensor is active
+# (cpu-thermal throttles passively at 80 C and trips critical at 110 C).
+B=/sys/devices/system/cpu/cpufreq/boost
+if [ -r /sys/class/thermal/thermal_zone0/temp ] && [ -w "$B" ]; then
+	echo 1 > "$B" && echo "hy320f-cpufreq: CPU boost enabled (thermal_zone0 active)"
+fi
+
+U=/proc/sys/kernel/sched_util_clamp_min_rt_default
+if [ -w "$U" ]; then
+	was=$(cat "$U")
+	echo 0 > "$U" && echo "hy320f-cpufreq: sched_util_clamp_min_rt_default=0 (was $was)"
+	exit 0
+fi
+
+gpu_threads() {
+	grep -l -E '^irq/[0-9]+-panfrost' /proc/[0-9]*/comm 2>/dev/null | cut -d/ -f3
+}
+n=0
+while [ -z "$(gpu_threads)" ] && [ "$n" -lt 30 ]; do
+	sleep 1
+	n=$((n + 1))
+done
+found=0
+for p in $(gpu_threads); do
+	found=1
+	if chrt -o -p 0 "$p"; then
+		echo "hy320f-cpufreq: $(cat "/proc/$p/comm") (pid $p) -> SCHED_OTHER"
+	else
+		echo "hy320f-cpufreq: warning: chrt failed on pid $p"
+	fi
+done
+[ "$found" -eq 1 ] || echo "hy320f-cpufreq: warning: no panfrost IRQ threads found after 30 s"
+exit 0

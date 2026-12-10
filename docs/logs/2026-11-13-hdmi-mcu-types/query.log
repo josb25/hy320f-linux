@@ -1,0 +1,6 @@
+One EDID read request queued; waiting up to 3 seconds for records
+record 1 length=72 command=f8ff
+record 2 length=72 command=f8ff
+record 3 length=72 command=f8ff
+record 4 length=72 command=f8ff
+records=4; correlation/reassembly still required

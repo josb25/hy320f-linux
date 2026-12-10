@@ -1,0 +1,3 @@
+# ASIX AX88179A: use the vendor configuration (ax88179_178a driver,
+# patched to never send Ethernet PAUSE frames) instead of CDC-NCM.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0b95", ATTR{idProduct}=="1790", ATTR{bConfigurationValue}!="1", ATTR{bConfigurationValue}="1"

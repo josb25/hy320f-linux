@@ -1,0 +1,27 @@
+HDR histogram: ownership, qualification and cleanup/error stop across 265 I/O steps passed
+HDR reference metadata: exact profile, equivalent rationals and unsupported/missing metadata checks passed
+P010 staging: all 1024 input codes, padding bits, bounds and no-write failures passed
+HDR reference matches captured inputs and SDR save/restore coverage
+116 HDR reference writes; offline only
+PQ samples: ITU constants, roundtrip, 1000-nit anchor and generated header passed
+test_bad_pq_inputs (test_hdr.HdrTests.test_bad_pq_inputs) ... ok
+test_build_guard_preserves_existing_bundles (test_hdr.HdrTests.test_build_guard_preserves_existing_bundles) ... ok
+test_generated_profile_current (test_hdr.HdrTests.test_generated_profile_current) ... ok
+test_no_new_dma_stats_or_volatile_registers (test_hdr.HdrTests.test_no_new_dma_stats_or_volatile_registers) ... ok
+test_pq_lut_and_gray_neutral_matrix (test_hdr.HdrTests.test_pq_lut_and_gray_neutral_matrix) ... ok
+test_pq_roundtrip_and_gray_order (test_hdr.HdrTests.test_pq_roundtrip_and_gray_order) ... ok
+test_scouting_is_read_only_and_bounded (test_hdr.HdrTests.test_scouting_is_read_only_and_bounded) ... ok
+test_vproc_values_match_independent_full_dump (test_hdr.HdrTests.test_vproc_values_match_independent_full_dump) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.370s
+
+OK
+test_all_grouping_variants (test_elf_relocs.RelocsTests.test_all_grouping_variants) ... ok
+test_bad_inputs (test_elf_relocs.RelocsTests.test_bad_inputs) ... ok
+test_multiple_groups_signed_delta (test_elf_relocs.RelocsTests.test_multiple_groups_signed_delta) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

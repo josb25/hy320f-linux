@@ -1,0 +1,189 @@
+#!/bin/sh
+# hy320f-hdmi status|watch|show — the HDMI input behind the launcher's
+# top-right menu entry (/etc/rusttv/device.d, docs/hdmi-keystone-ui.md).
+#
+#   status  prints one line: "signal WIDTHxHEIGHT@FPS", "no-signal",
+#           "unsupported WIDTHxHEIGHT" (only 1920x1080 shows) or "absent"
+#           (the receiver service, hy320f-hdmi.service, isn't running).
+#           Exit 0 in every case.
+#   watch   prints the status line at once and again whenever it changes,
+#           until killed. The launcher switches to the input when it turns
+#           to "signal".
+#   show    shows the input full screen until Back (Escape) or the mouse's
+#           right or back button. When the signal goes, "No signal" shows
+#           for a few seconds and it ends (back to Home).
+#
+# The picture doesn't pass through this program. The service routes the
+# receiver's capture to the panel under the desktop and turns the desktop's
+# layer off while a viewer runs (tools/hdmi/hdmid.py). This program is that
+# viewer: it writes its PID to $RUN/show and shows a still page (the "No
+# signal" text) that the picture covers. A still page matters: every page
+# flip turns the desktop's layer back on until the service turns it off
+# again (within 0.1 s).
+set -u
+
+RUN=/run/hy320f-hdmi
+APP_ID=hy320f-hdmi
+# Seconds between status reads, and how long "No signal" stays after the
+# picture went.
+POLL=0.5
+LOST=5
+
+status() {
+	pid=$(cat "$RUN/pid" 2>/dev/null) || pid=
+	if [ -n "$pid" ] && [ -d "/proc/$pid" ] && [ -r "$RUN/status" ]; then
+		cat "$RUN/status"
+	else
+		echo absent
+	fi
+}
+
+watch() {
+	last=
+	while :; do
+		now=$(status)
+		if [ "$now" != "$last" ]; then
+			echo "$now" || exit 0
+			last=$now
+		fi
+		sleep "$POLL"
+	done
+}
+
+# The page's text, German or English like the rest of the launcher.
+message() {
+	case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+	de*)
+		case $1 in
+		absent) echo "HDMI-Eingang: nicht verfügbar" ;;
+		unsupported*) echo "HDMI: nur 1920×1080 wird angezeigt" ;;
+		*) echo "HDMI: kein Signal" ;;
+		esac ;;
+	*)
+		case $1 in
+		absent) echo "HDMI input: not available" ;;
+		unsupported*) echo "HDMI: only 1920×1080 is shown" ;;
+		*) echo "HDMI: no signal" ;;
+		esac ;;
+	esac
+}
+
+# With a signal the page stays plain black: it shows for a moment on every
+# switch, under the fade between the picture and Home.
+page_text() {
+	case $1 in
+	signal*) ;;
+	*) message "$1" ;;
+	esac
+}
+
+# Waits (up to 15 s) until the mpv behind IPC socket $1 shows its window.
+window_up() {
+	python3 - "$1" <<'EOF' 2>/dev/null
+import json, socket, sys, time
+end = time.monotonic() + 15
+while time.monotonic() < end:
+    try:
+        s = socket.socket(socket.AF_UNIX)
+        s.settimeout(1)
+        s.connect(sys.argv[1])
+        s.sendall(b'{"command": ["get_property", "vo-configured"]}\n')
+        buf = b""
+        while True:
+            buf += s.recv(4096)
+            for line in buf.split(b"\n")[:-1]:
+                reply = json.loads(line)
+                if "error" in reply:
+                    if reply.get("data") is True:
+                        sys.exit(0)
+                    raise OSError
+    except (OSError, ValueError):
+        pass
+    time.sleep(0.05)
+sys.exit(1)
+EOF
+}
+
+# Sets the running mpv's text through its IPC socket.
+osd_text() {
+	python3 - "$1" "$2" <<'EOF' 2>/dev/null
+import json, socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+s.sendall((json.dumps({"command": ["set_property", "osd-msg1", sys.argv[2]]}) + "\n").encode())
+EOF
+}
+
+show() {
+	if [ -x /usr/local/lib/hy320f-hdmi/hdmi-view ]; then
+		exec /usr/local/lib/hy320f-hdmi/hdmi-view
+	fi
+	keys=$(mktemp) || exit 1
+	player=
+	monitor=
+	trap 'rm -f "$keys" "$keys.sock"
+		[ "$(cat "$RUN/show" 2>/dev/null)" = "$$" ] && rm -f "$RUN/show"
+		[ -z "$monitor" ] || kill "$monitor" 2>/dev/null
+		[ -z "$player" ] || kill "$player" 2>/dev/null' EXIT
+	trap 'exit 0' INT TERM
+	# Every way back out of the picture, for every input (remote,
+	# keyboard, mouse; the gamepad through the launcher's mapping).
+	printf '%s quit\n' ESC BS GO_BACK MBTN_RIGHT MBTN_BACK q > "$keys"
+	state=$(status)
+	# The page's text follows the status (osd_text below): the launcher
+	# freezes and resumes the same viewer, so a text chosen once at the
+	# start showed on every later switch.
+	ipc=$keys.sock
+	# One black frame, kept: mpv draws it once and then the window stays
+	# still. The text is on the desktop's layer, under the picture.
+	# Software output (wlshm): the window only holds a still page, and
+	# without the GPU set-up mpv's window is up about 1.5 s sooner (6 s on
+	# a first start).
+	mpv --vo=wlshm --fs --wayland-app-id="$APP_ID" --title=HDMI \
+		--input-conf="$keys" --no-input-default-bindings \
+		--osc=no --cursor-autohide=always --no-terminal \
+		--keep-open=always --osd-level=1 --osd-font-size=48 \
+		--osd-msg1="$(page_text "$state")" --input-ipc-server="$ipc" \
+		"av://lavfi:color=c=black:s=1920x1080:r=1:d=1" &
+	player=$!
+	# Ask for the picture only once the window is up: before that, Home
+	# has no window to put behind the launcher, and the picture stayed
+	# over Home for the seconds mpv took to start. Always written, so a
+	# service that starts later (or restarts) still finds the viewer.
+	window_up "$ipc" || :
+	echo $$ > "$RUN/show" 2>/dev/null || :
+	# A signal that goes ends the viewer after $LOST seconds.
+	(
+		had=
+		gone=0
+		shown=$state
+		while kill -0 "$player" 2>/dev/null; do
+			sleep "$POLL"
+			now=$(status)
+			if [ "$now" != "$shown" ]; then
+				osd_text "$ipc" "$(page_text "$now")" && shown=$now
+			fi
+			case $now in
+			signal*) had=1; gone=0 ;;
+			*) [ -z "$had" ] || gone=$((gone + 1)) ;;
+			esac
+			# Two polls a second.
+			if [ "$gone" -ge $((LOST * 2)) ]; then
+				kill "$player" 2>/dev/null
+				exit 0
+			fi
+		done
+	) &
+	monitor=$!
+	wait "$player" 2>/dev/null
+	player=
+}
+
+case ${1:-} in
+status) status ;;
+watch) watch ;;
+show) show ;;
+*)
+	echo "usage: $0 status|watch|show" >&2
+	exit 2 ;;
+esac

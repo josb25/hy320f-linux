@@ -1,0 +1,45 @@
+{
+  "kernel": "6.18.62 #114",
+  "fixture_sha256": "ca87b2bd88e8748098e6d04d97b7de2d68466abc2b6cb8ab2183a7bbfe905a0f",
+  "software_gpu": {
+    "exit": 0,
+    "visual_confirmation": "looked good",
+    "reported_dropped_frames": 76
+  },
+  "hardware_copy_gpu": {
+    "exit": 0,
+    "visual_confirmation": "looks good",
+    "decoder": "v4l2request-copy",
+    "software_fallback_enabled": false,
+    "wall_seconds": 14.04089705299998,
+    "cpu_seconds": 6.1742420000000005,
+    "reported_dropped_frames": 76,
+    "renderer_input": "NV12 BT2020/PQ limited"
+  },
+  "offscreen_hardware": {
+    "exit": 0,
+    "first_visible_nv12_md5": "5151683e619eea59f6a02858481a32ef",
+    "matches_independent_10bit_reduction": true
+  },
+  "direct_gpu": {
+    "exit": 2,
+    "wall_seconds": 2.4846594169998752,
+    "cpu_seconds": 1.062364,
+    "software_fallback_enabled": false,
+    "failure": "mpv could not create V4L2-request decoder device from DRM renderer context"
+  },
+  "renderer": "Mali-G31 MC1 (Panfrost), Mesa 26.1.6-1, OpenGL 3.1",
+  "limits": [
+    "Known fixture only; nominal 100-nit SDR target, no projection calibration",
+    "Dropped frames: smooth real-time playback not established",
+    "Main10 decode output is eight-bit NV12",
+    "Direct-device integration prototype being prepared; system mpv unchanged"
+  ],
+  "evidence_sha256": {
+    "ffmpeg-first-hw.log": "afd76f75c75883b523341fb879e7dff00362fb6fa9e6da2eb5e8d3cc41e2e9dd",
+    "gpu-direct-test.log": "5e99d0bb4548936e3df8dec0549fee7d691baae267baec629fcbf046b0eb04d7",
+    "gpu-hwcopy-test.log": "9bf611d3000b719ced3c3f1768b7294609638cc15ead9bbda1e3d68bb4e480cd",
+    "gpu-test.log": "ec3c83e4a8b6f4c2b9941e71d3c3633b031fac09b4aa34c18e8ac259c924b239",
+    "mpv-offscreen-hw.log": "6e7218a0c36032a0956ed967e803dcd2ee5bbc27cc18f27ae643902d8577b6cf"
+  }
+}

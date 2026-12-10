@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""rusttv-webapp -- First-class TV web app manager for RustTV / HY320F.
+
+Manages curated 10-foot TV web apps (YouTube TV, Flathub Store with 1-click
+.flatpakref install, Twitch, ARD/ZDF/ARTE Mediathek, Pluto TV, Plex) and
+arbitrary custom URLs as native .desktop entries backed by rusttv-webapp-view.
+
+Usage:
+  rusttv-webapp catalog
+  rusttv-webapp list
+  rusttv-webapp install <catalog-id>
+  rusttv-webapp remove <id> [--purge]
+  rusttv-webapp add <id> <name> <url> [--tv-ua] [--spatial-nav] [--zoom 1.0]
+  rusttv-webapp run <id>
+  rusttv-webapp get <id>           # prints 1 if installed, 0 otherwise (device.d)
+  rusttv-webapp set <id> <0|1>     # install/remove toggle (device.d)
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+TV_USER_AGENT = (
+    "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) 94.0.4606.31/6.5 TV Safari/537.36"
+)
+
+CATALOG = {
+    "youtube-tv": {
+        "name": "YouTube TV",
+        "url": "https://www.youtube.com/tv",
+        "user_agent": TV_USER_AGENT,
+        "tv_back": True,
+        "spatial_nav": False,
+        "zoom": 1.0,
+        "color": "#FF0033",
+        "glyph": "YT",
+        "categories": "AudioVideo;Video;TV;",
+        # Cobalt 25 (tools/cobalt), used instead of WebKit when installed.
+        # Its Wayland app_id matches org.tvwebapp.youtube_tv.
+        "native_exec": "/usr/local/bin/hy320f-youtube",
+    },
+    "flathub": {
+        "name": "Flathub Store",
+        "url": "https://flathub.org",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.15,
+        "color": "#4A86CF",
+        "glyph": "FH",
+        "categories": "System;PackageManager;",
+    },
+    "twitch": {
+        "name": "Twitch",
+        "url": "https://www.twitch.tv",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.1,
+        "color": "#9146FF",
+        "glyph": "TW",
+        "categories": "AudioVideo;Video;TV;",
+    },
+    "ard": {
+        "name": "ARD Mediathek",
+        "url": "https://www.ardmediathek.de",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.1,
+        "color": "#003480",
+        "glyph": "ARD",
+        "categories": "AudioVideo;Video;TV;",
+    },
+    "zdf": {
+        "name": "ZDF Mediathek",
+        "url": "https://www.zdf.de",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.1,
+        "color": "#FA7D19",
+        "glyph": "ZDF",
+        "categories": "AudioVideo;Video;TV;",
+    },
+    "arte": {
+        "name": "ARTE",
+        "url": "https://www.arte.tv",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.1,
+        "color": "#FA481C",
+        "glyph": "ARTE",
+        "categories": "AudioVideo;Video;TV;",
+    },
+    "plutotv": {
+        "name": "Pluto TV",
+        "url": "https://pluto.tv",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.0,
+        "color": "#111111",
+        "glyph": "PTV",
+        "categories": "AudioVideo;Video;TV;",
+    },
+    "plex": {
+        "name": "Plex",
+        "url": "https://app.plex.tv/desktop",
+        "user_agent": "",
+        "tv_back": False,
+        "spatial_nav": True,
+        "zoom": 1.0,
+        "color": "#E5A00D",
+        "glyph": "PLEX",
+        "categories": "AudioVideo;Video;TV;",
+    },
+}
+
+HOME = Path.home()
+CFG_PATH = HOME / ".config" / "rusttv" / "webapps.json"
+APPS_DIR = HOME / ".local" / "share" / "applications"
+ICONS_DIR = HOME / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps"
+PROFILES_DIR = HOME / ".local" / "share" / "rusttv" / "webapps"
+
+
+def load_db():
+    if CFG_PATH.is_file():
+        try:
+            return json.loads(CFG_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {}
+
+
+def save_db(db):
+    CFG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CFG_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(db, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(CFG_PATH)
+
+
+def desktop_path(app_id):
+    return APPS_DIR / f"tvwebapp-{app_id}.desktop"
+
+
+def icon_path(app_id):
+    return ICONS_DIR / f"tvwebapp-{app_id}.svg"
+
+
+def write_svg_icon(app_id, glyph, color):
+    ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    font_size = 76 if len(glyph) <= 2 else (56 if len(glyph) == 3 else 44)
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{color}"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="44" fill="url(#g)"/>
+  <text x="128" y="148" text-anchor="middle" fill="#ffffff"
+        font-family="DejaVu Sans, Noto Sans, sans-serif"
+        font-size="{font_size}" font-weight="800" letter-spacing="1">{glyph}</text>
+</svg>
+"""
+    icon_path(app_id).write_text(svg, encoding="utf-8")
+
+
+def write_desktop(app_id, entry):
+    APPS_DIR.mkdir(parents=True, exist_ok=True)
+    glyph = entry.get("glyph") or entry["name"][:3].upper()
+    color = entry.get("color") or "#0284c7"
+    write_svg_icon(app_id, glyph, color)
+    cats = entry.get("categories") or "Network;WebBrowser;"
+    engine = entry.get("engine") or "webkit"
+    clean_id = re.sub(r"[^A-Za-z0-9_]", "_", app_id)
+    wm_class = f"org.tvwebapp.{clean_id}" if engine == "webkit" else f"tvwebapp-{app_id}"
+    content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        f"Name={entry['name']}\n"
+        f"Exec=/usr/local/bin/rusttv-webapp run {app_id}\n"
+        f"Icon={icon_path(app_id)}\n"
+        f"Categories={cats}\n"
+        f"StartupWMClass={wm_class}\n"
+        "Terminal=false\n"
+        "StartupNotify=true\n"
+    )
+    desktop_path(app_id).write_text(content, encoding="utf-8")
+
+
+def install_entry(app_id, entry):
+    db = load_db()
+    db[app_id] = entry
+    save_db(db)
+    write_desktop(app_id, entry)
+
+
+def remove_entry(app_id, purge=False):
+    db = load_db()
+    db.pop(app_id, None)
+    save_db(db)
+    for p in (desktop_path(app_id), icon_path(app_id)):
+        if p.exists():
+            p.unlink()
+    if purge:
+        prof = PROFILES_DIR / app_id
+        if prof.is_dir():
+            shutil.rmtree(prof)
+
+
+def cmd_catalog(_args):
+    db = load_db()
+    for cid, meta in CATALOG.items():
+        mark = "[installed]" if cid in db and desktop_path(cid).exists() else "           "
+        print(f"{cid:12s} {mark}  {meta['name']:16s}  {meta['url']}")
+
+
+def cmd_list(_args):
+    db = load_db()
+    if not db:
+        print("(no web apps installed)")
+        return
+    for aid, meta in sorted(db.items()):
+        print(f"{aid:14s}  {meta['name']:18s}  {meta['url']}")
+
+
+def cmd_install(args):
+    cid = args.id
+    if cid not in CATALOG:
+        sys.exit(f"unknown catalog id '{cid}' (run 'rusttv-webapp catalog' to list)")
+    install_entry(cid, dict(CATALOG[cid]))
+    print(f"Installed {CATALOG[cid]['name']} ({desktop_path(cid)})")
+
+
+def cmd_add(args):
+    aid = re.sub(r"[^a-z0-9_-]", "-", args.id.lower()).strip("-")
+    if not aid:
+        sys.exit("invalid app id")
+    entry = {
+        "name": args.name,
+        "url": args.url,
+        "user_agent": TV_USER_AGENT if args.tv_ua else "",
+        "tv_back": bool(args.tv_ua),
+        "spatial_nav": bool(args.spatial_nav),
+        "zoom": args.zoom,
+        "color": args.color,
+        "glyph": args.name[:3].upper(),
+        "categories": "AudioVideo;Video;Network;",
+    }
+    install_entry(aid, entry)
+    print(f"Added {args.name} ({desktop_path(aid)})")
+
+
+def cmd_remove(args):
+    remove_entry(args.id, purge=args.purge)
+    print(f"Removed {args.id}")
+
+
+def cmd_run(args):
+    db = load_db()
+    entry = db.get(args.id) or CATALOG.get(args.id)
+    if not entry:
+        sys.exit(f"unknown web app '{args.id}'")
+
+    # Prefer a native client (e.g. Cobalt for YouTube) when present. Read from
+    # the catalog too, so entries installed before the field existed get it.
+    native = entry.get("native_exec") or CATALOG.get(args.id, {}).get("native_exec")
+    if native and os.access(native, os.X_OK):
+        os.execv(native, [native])
+
+    engine = entry.get("engine") or "webkit"
+    wk_viewer = shutil.which("webkit-webapp-view") or "/usr/local/lib/rusttv-webapp/webkit-webapp-view"
+    if engine == "webkit" and os.path.isfile(wk_viewer):
+        env = dict(os.environ)
+        env.setdefault("GDK_BACKEND", "wayland")
+        # Prioritize Allwinner Cedrus V4L2 stateless hardware decoders in GStreamer
+        env.setdefault(
+            "GST_PLUGIN_FEATURE_RANK",
+            "v4l2slh264dec:MAX,v4l2slh265dec:MAX,v4l2slvp8dec:MAX,v4l2slmpeg2dec:MAX",
+        )
+        cmd = [
+            wk_viewer,
+            "--id", args.id,
+            "--title", entry["name"],
+            "--zoom", str(entry.get("zoom", 1.0)),
+        ]
+        if entry.get("user_agent"):
+            cmd += ["--user-agent", entry["user_agent"]]
+        if entry.get("spatial_nav"):
+            cmd += ["--spatial-nav"]
+        if entry.get("tv_back"):
+            cmd += ["--tv-back"]
+        if entry.get("prefer_h264", True):
+            cmd += ["--prefer-h264"]
+        cmd.append(entry["url"])
+        os.execve(wk_viewer, cmd, env)
+
+    viewer = shutil.which("rusttv-webapp-view") or "/usr/local/lib/rusttv-webapp/rusttv-webapp-view"
+    cmd = [
+        viewer,
+        "--id", args.id,
+        "--title", entry["name"],
+        "--zoom", str(entry.get("zoom", 1.0)),
+    ]
+    if entry.get("user_agent"):
+        cmd += ["--user-agent", entry["user_agent"]]
+    if entry.get("spatial_nav"):
+        cmd += ["--spatial-nav"]
+    if entry.get("tv_back"):
+        cmd += ["--tv-back"]
+    cmd.append(entry["url"])
+    os.execv(viewer, cmd)
+
+
+def cmd_get(args):
+    db = load_db()
+    print("1" if (args.id in db and desktop_path(args.id).exists()) else "0")
+
+
+def cmd_set(args):
+    val = str(args.value).strip().lower() in ("1", "true", "on", "yes")
+    if val:
+        if args.id not in CATALOG:
+            sys.exit(f"unknown catalog id '{args.id}'")
+        install_entry(args.id, dict(CATALOG[args.id]))
+    else:
+        remove_entry(args.id, purge=False)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="rusttv-webapp")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("catalog").set_defaults(fn=cmd_catalog)
+    sub.add_parser("list").set_defaults(fn=cmd_list)
+
+    pi = sub.add_parser("install")
+    pi.add_argument("id")
+    pi.set_defaults(fn=cmd_install)
+
+    pa = sub.add_parser("add")
+    pa.add_argument("id")
+    pa.add_argument("name")
+    pa.add_argument("url")
+    pa.add_argument("--tv-ua", action="store_true")
+    pa.add_argument("--spatial-nav", action="store_true")
+    pa.add_argument("--zoom", type=float, default=1.0)
+    pa.add_argument("--color", default="#0284c7")
+    pa.set_defaults(fn=cmd_add)
+
+    pr = sub.add_parser("remove")
+    pr.add_argument("id")
+    pr.add_argument("--purge", action="store_true")
+    pr.set_defaults(fn=cmd_remove)
+
+    px = sub.add_parser("run")
+    px.add_argument("id")
+    px.set_defaults(fn=cmd_run)
+
+    pg = sub.add_parser("get")
+    pg.add_argument("id")
+    pg.set_defaults(fn=cmd_get)
+
+    ps = sub.add_parser("set")
+    ps.add_argument("id")
+    ps.add_argument("value")
+    ps.set_defaults(fn=cmd_set)
+
+    args = p.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

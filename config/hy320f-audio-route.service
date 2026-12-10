@@ -1,0 +1,11 @@
+[Unit]
+Description=HY320F codec DAC source (MSP DSP or codec FIFO)
+After=sound.target systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/hy320f-audio-route
+
+[Install]
+WantedBy=multi-user.target

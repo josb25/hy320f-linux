@@ -1,0 +1,19 @@
+[Unit]
+Description=HY320F: Bluetooth pairing agent (accepts pairings without a PIN, e.g. game controllers)
+After=bluetooth.service
+Requires=bluetooth.service
+
+[Service]
+# Without an agent BlueZ refuses pairings that ask for a confirmation
+# ("No agent available for request type 2"), e.g. Xbox controllers. A TV
+# has no keyboard to type a PIN: NoInputNoOutput pairs as "just works".
+ExecStart=/usr/bin/bt-agent --capability=NoInputNoOutput
+Restart=always
+RestartSec=2
+# bt-agent ignores SIGTERM: it held up every shutdown by 90 s. It keeps no
+# state, so it may be killed at once.
+KillSignal=SIGKILL
+TimeoutStopSec=2
+
+[Install]
+WantedBy=bluetooth.target

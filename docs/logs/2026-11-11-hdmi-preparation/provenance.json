@@ -1,0 +1,56 @@
+{
+  "stock_build": "Projector_20260312.160337",
+  "basis": "offline ARM vendor-library disassembly and saved stock DTS; no locked-HDMI snapshot yet",
+  "files": {
+    "work/android-vendor/lib/lib_dp_hdmirx.so": {
+      "bytes": 79040,
+      "sha256": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39"
+    },
+    "work/android-vendor/lib/lib_dp_reg.so": {
+      "bytes": 14152,
+      "sha256": "83ffddab565dea2af36c1f3ad16a908b31c4941f5fbe356a8a32477cf29700e6"
+    },
+    "work/android-vendor/lib/lib_dp_app.so": {
+      "bytes": 334276,
+      "sha256": "8c2d78fccd504ba4444b8d107b89ebdf6a9185397aee43613b7cb7d57dfface9"
+    },
+    "work/android-vendor/lib/lib_dp_ma.so": {
+      "bytes": 60588,
+      "sha256": "834e1faeb79a6da0fc7afabcaaad86ae11b1e5d9737f7ffacce35b2385cea679"
+    },
+    "work/android-vendor/lib/libvideo.so": {
+      "bytes": 60888,
+      "sha256": "e479ad987408a6324a926055d8e715c123682c71aa76474a42eb0a956dfbfcf3"
+    },
+    "work/hdmi/mcu_comm_dev.ko": {
+      "bytes": 20276,
+      "sha256": "3dcae2299291a27f89d8f762c7baced0bc7905ffe2468aafedb5ed9f965a6173"
+    },
+    "work/vendor.dts": {
+      "bytes": 82893,
+      "sha256": "8442ed4827e2e535fd9cc2562860758e6cdc9fd4064127dd0c467421bf53e9ec"
+    }
+  },
+  "functions": {
+    "lib_dp_hdmirx.so": {
+      "5V helper": "0xed70",
+      "lock helper": "0xed90",
+      "timing reader": "0x111c0",
+      "MCU HPD routine": "0x10778"
+    },
+    "lib_dp_reg.so": {
+      "byte read": "0x2230",
+      "byte write": "0x2374"
+    },
+    "lib_dp_app.so": {
+      "GetIncapBufferDelay": "0x1b244",
+      "GetDetnBufferDelay": "0x1b232",
+      "GetPPBufferDelay": "0x1b2ec",
+      "CalculateDelay": "0x1b348"
+    }
+  },
+  "limits": [
+    "Static arithmetic fixtures are not hardware validation",
+    "No register write table, HPD operation or EDID publication was executed"
+  ]
+}

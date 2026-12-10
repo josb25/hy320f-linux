@@ -1,0 +1,29 @@
+--- a/drivers/tty/serial/8250/8250_dw.c	2026-11-10 16:49:21.338357041 +0100
++++ b/drivers/tty/serial/8250/8250_dw.c	2026-11-10 16:49:21.534527348 +0100
+@@ -952,6 +952,18 @@
+ 	.quirks = DW_UART_QUIRK_CPR_VALUE | DW_UART_QUIRK_IS_DMA_FC,
+ };
+ 
++/*
++ * Allwinner H726: CPR reads 0, so without this the port gets no FIFO size
++ * and no auto flow control (MCR.AFCE). The AIC8800 Bluetooth UART runs at
++ * 1.5 Mbaud with RTS/CTS and loses long HCI commands without it.
++ * 64-byte FIFO, AFCE, THRE, 32-bit APB.
++ */
++static const struct dw8250_platform_data dw8250_sun50i_h726_data = {
++	.usr_reg = DW_UART_USR,
++	.cpr_value = 0x00040032,
++	.quirks = DW_UART_QUIRK_CPR_VALUE,
++};
++
+ static const struct dw8250_platform_data dw8250_skip_set_rate_data = {
+ 	.usr_reg = DW_UART_USR,
+ 	.quirks = DW_UART_QUIRK_SKIP_SET_RATE,
+@@ -967,6 +979,7 @@
+ 	{ .compatible = "cavium,octeon-3860-uart", .data = &dw8250_octeon_3860_data },
+ 	{ .compatible = "marvell,armada-38x-uart", .data = &dw8250_armada_38x_data },
+ 	{ .compatible = "renesas,rzn1-uart", .data = &dw8250_renesas_rzn1_data },
++	{ .compatible = "allwinner,sun50i-h726-uart", .data = &dw8250_sun50i_h726_data },
+ 	{ .compatible = "sophgo,sg2044-uart", .data = &dw8250_skip_set_rate_data },
+ 	{ .compatible = "starfive,jh7100-uart", .data = &dw8250_skip_set_rate_data },
+ 	{ /* Sentinel */ }

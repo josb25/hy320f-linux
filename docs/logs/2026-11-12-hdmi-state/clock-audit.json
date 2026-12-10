@@ -1,0 +1,63 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "vincap": {
+    "object": 3261161112,
+    "parent_array": 3246186792,
+    "init": 3261167548,
+    "parents": [
+      "pll-peri0-400m",
+      "pll-peri0-480m",
+      "pll-peri0-600m",
+      "pll-video0-4x",
+      "pll-video1-4x",
+      "pll-video2-4x"
+    ],
+    "gate_mask": 2147483648,
+    "register": 3444,
+    "divider_shift": 0,
+    "divider_width": 5,
+    "mux_shift": 24,
+    "mux_width": 3,
+    "mux_table": 0
+  },
+  "gates": {
+    "tvcap_bus_clk": {
+      "object": 3261161376,
+      "register": 3464,
+      "gate_mask": 1
+    },
+    "tvcap_dtl_clk": {
+      "object": 3261161828,
+      "register": 3512,
+      "gate_mask": 1073741824
+    }
+  },
+  "summary_rows": [
+    "    tvcap-dtl                         1        1        0    24000000          0     0  50000         Y",
+    "    tvcap-bus                         3        3        0    24000000          0     0  50000         Y",
+    "          pll-peri0-400m              3        3        0   400000000          0     0  50000         Y",
+    "             vincap-dma               2        2        0   400000000          0     0  50000         Y"
+  ],
+  "header_conflict": {
+    "source_mask": 16777216,
+    "kernel_mask": 117440512,
+    "header_parent_count": 2,
+    "kernel_parent_count": 6
+  },
+  "accessors_checked": {
+    "ccu_div_get_parent": "0xc0d1dd5c",
+    "ccu_mux_helper_get_parent": "0xc0d1f034"
+  },
+  "sha256": {
+    "stock-kernel.elf": "4d8fcd7d67144a06cb1510b9fdf8dc702f3d820716d4861af45c7e88b3f564d9",
+    "clock_autogen.h": "5dfea89dbc5fb86cb22f95586c35f13ad02155eeee1e686dd2f7ab17c10ea869",
+    "clk_summary.txt": "b587866e2357c967dc50e5b4fa66e230ffdc6d1d468e83d8f861a2d15084673d",
+    "audit-stock-rx-clocks.py": "3797faf9dff6a6865368971ec2eb6837eac0669603183eee01fc20ceded9b796"
+  },
+  "limits": [
+    "saved metadata only; no fresh clock or reset observation",
+    "no CCU clock added, enabled, reparented or reprogrammed",
+    "six named parents do not validate all parent rates or power sequencing"
+  ]
+}

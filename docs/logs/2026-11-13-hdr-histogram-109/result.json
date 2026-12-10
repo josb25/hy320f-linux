@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-13",
+  "bundle": "out/hdr-histogram-109",
+  "actual_kernel": "6.18.62 #110",
+  "visual_confirmations": {
+    "pattern": "looked as described; normal desktop returned",
+    "copy": "gray bars and desktop returned",
+    "direct": "gray bars and desktop returned"
+  },
+  "decoded_frames_each": 100,
+  "format": "linear NV12, pitch 1920, UV offset 2088960, allocated height 1088; Main10 reduced to 8-bit",
+  "first_visible_frame_md5": "5151683e619eea59f6a02858481a32ef",
+  "copy": {
+    "wall_seconds": 8.618,
+    "cpu_seconds": 3.352
+  },
+  "direct": {
+    "wall_seconds": 5.213,
+    "cpu_seconds": 0.214
+  },
+  "histogram": {
+    "owned_snapshot_attempts": 1,
+    "latch_released": true,
+    "qualification": -11,
+    "all_256_bins": 2021249,
+    "hardware_coherence_verified": false
+  },
+  "post_test": {
+    "misc_device": "mmcblk0p12",
+    "read_only": "1",
+    "crc_valid": true,
+    "slots": [
+      {
+        "priority": 14,
+        "tries": 1,
+        "successful": 1
+      },
+      {
+        "priority": 15,
+        "tries": 0,
+        "successful": 0
+      }
+    ],
+    "video_status": "enabled=1 active=0 vblank=timer hold_ms=40\ncommits=205 last_update_ns=42947035 afbd_counter_before=1919 after=1922\n",
+    "kernel_fault_lines": []
+  },
+  "limitations": [
+    "fixed captured HDR curve; no adaptive tone mapping",
+    "40 ms hold and timer vblank; no real-time/latency claim",
+    "no Kodi metadata integration",
+    "histogram data unqualified; no additional snapshot authorized"
+  ],
+  "recovery": {
+    "108": "failed before SD root startup; Android A recovery verified",
+    "fix": "SVP now includes USBCON SD-root path; actual embedded Image checked",
+    "109": "actual kernel #110; hub needed replug before SD root startup"
+  },
+  "evidence_sha256": {
+    "flash.log": "dcd78eb90c6cceeb9845b41ee82150d556cbb59081d7e4ceb6fd823b3b9aa737",
+    "hdr-copy-wrapper.log": "36ce616ab22ce0532ab474d95b6f67259bee0b6a5629e82945b541b2806f7bfd",
+    "hdr-direct-wrapper.log": "99ef370355b8419a28c9f46e466417ca2fb52797f669bc29298576d9069e0a03",
+    "offscreen-direct.log": "e0f3dae16088918b7ae4665ddcf8c3de82ba60c4d48ae3c9be1cfe7793f3ff71",
+    "offscreen-prepare.log": "17055b0b69ec3a8681d2398d7a4b4488f36eef076c6fc9a51c8a96f151d4e669",
+    "owned-histogram.json": "06809621cd39bd225aee24deeb1d2986756e078274bfcb434808f64b9878a749",
+    "owned-pattern-wrapper.log": "2cc57750560a391629b302bd9bd39cdd836278af2389d54f49c0944e29f19715",
+    "owned-pattern.log": "da7c79a1ecc28150cd323274db0943dc7cf53f3010715734450f0b1584d99e96",
+    "owned-result.json": "6cfa92afafe449a3f6c418b67a14ca1c685334af7d2e7211f33cff23c1ea5f2d",
+    "post-test.json": "453324ef442bf40cddbd59ade7d39f46250c3003bf528a2e22f16108af739380",
+    "svp-clock-status.txt": "55d85bccf41a1e9c6f3a85cd0b0a577e25a09474f23aed3251f880346822845e"
+  }
+}

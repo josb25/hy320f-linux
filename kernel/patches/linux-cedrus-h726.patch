@@ -1,0 +1,54 @@
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.c
+@@ -653,8 +653,27 @@
+ 	.mod_rate	= 600000000,
+ };
+ 
++/*
++ * H726: H6-class VE (VE3). Module clock from periph0 400M (PLL_VE unused):
++ * at 480M HEVC output is randomly corrupt and decodes can time out; 400M
++ * and below decode bit-exact.
++ */
++static const struct cedrus_variant sun50i_h726_cedrus_variant = {
++	.capabilities	= CEDRUS_CAPABILITY_UNTILED |
++			  CEDRUS_CAPABILITY_MPEG2_DEC |
++			  CEDRUS_CAPABILITY_H264_DEC |
++			  CEDRUS_CAPABILITY_H265_DEC |
++			  CEDRUS_CAPABILITY_H265_10_DEC |
++			  CEDRUS_CAPABILITY_VP8_DEC,
++	.mod_rate	= 400000000,
++};
++
+ static const struct of_device_id cedrus_dt_match[] = {
+ 	{
++		.compatible = "allwinner,sun50i-h726-video-engine",
++		.data = &sun50i_h726_cedrus_variant,
++	},
++	{
+ 		.compatible = "allwinner,sun4i-a10-video-engine",
+ 		.data = &sun4i_a10_cedrus_variant,
+ 	},
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -273,11 +273,17 @@
+ 		return ret;
+ 	}
+ 
+-	ret = sunxi_sram_claim(dev->dev);
+-	if (ret) {
+-		dev_err(dev->dev, "Failed to claim SRAM\n");
++	/*
++	 * The H726 VE has no SRAM section handed over through the system
++	 * controller (no allwinner,sram property, no syscon node).
++	 */
++	if (of_property_present(dev->dev->of_node, "allwinner,sram")) {
++		ret = sunxi_sram_claim(dev->dev);
++		if (ret) {
++			dev_err(dev->dev, "Failed to claim SRAM\n");
+ 
+-		goto err_mem;
++			goto err_mem;
++		}
+ 	}
+ 
+ 	dev->ahb_clk = devm_clk_get(dev->dev, "ahb");

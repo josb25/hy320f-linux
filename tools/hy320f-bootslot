@@ -1,0 +1,150 @@
+#!/usr/bin/python3 -I
+"""HY320F: which system starts, Linux (slot b) or the stock Android (slot a).
+
+The stock U-Boot boots the A/B slot with the highest priority that is
+bootable (marked successful, or tries left); the AOSP bootloader_control
+struct for it is at offset 2048 of the eMMC `misc` partition (magic "BCAB",
+CRC32 over its first 28 bytes). Android's own boot HAL writes the same
+struct (setActiveBootSlot(1) makes slot b next; android/linux-switch).
+
+  hy320f-bootslot status
+  hy320f-bootslot linux-ok         Linux came up: slot b stays bootable
+  hy320f-bootslot android [--reboot]
+                                   next start is Android (slot a); Linux
+                                   stays bootable for Android to switch back
+
+Only the 32 bytes of that struct are written, then read back. Slot a must
+be marked successful before Android is made the next start, so U-Boot
+never ends up without a slot it can boot.
+"""
+
+import fcntl
+import os
+import stat
+import struct
+import subprocess
+import sys
+import zlib
+
+MISC = "/dev/disk/by-partlabel/misc"
+OFF, SIZE = 2048, 32
+MAGIC = 0x42414342  # "BCAB"
+BLKROSET, BLKROGET = 0x125D, 0x125E
+LINUX_TRIES = 6  # what slot b had when it worked; U-Boot needs tries > 0
+
+
+def decode(bc):
+    magic, = struct.unpack_from("<I", bc, 4)
+    if magic != MAGIC:
+        sys.exit(f"misc: no boot control (magic {magic:#x})")
+    crc, = struct.unpack_from("<I", bc, 28)
+    if crc != zlib.crc32(bytes(bc[:28])):
+        sys.exit("misc: boot control CRC is wrong; not touching it")
+    slots = []
+    for i in range(min(bc[9] & 7, 2)):
+        raw, = struct.unpack_from("<H", bc, 12 + 2 * i)
+        slots.append({"prio": raw & 15, "tries": (raw >> 4) & 7, "ok": (raw >> 7) & 1, "raw": raw})
+    if len(slots) != 2:
+        sys.exit("misc: expected two slots")
+    return slots
+
+
+def encode(raw, prio=None, tries=None, ok=None):
+    if prio is not None:
+        raw = (raw & ~0xF) | prio
+    if tries is not None:
+        raw = (raw & ~(7 << 4)) | (tries << 4)
+    if ok is not None:
+        raw = (raw & ~(1 << 7)) | (ok << 7)
+    return raw
+
+
+def show(bc):
+    for name, slot in zip("ab", decode(bc)):
+        system = "Android" if name == "a" else "Linux"
+        print(f"slot {name} ({system}): priority {slot['prio']} tries {slot['tries']} "
+              f"successful {slot['ok']}")
+
+
+def read():
+    with open(MISC, "rb") as misc:
+        misc.seek(OFF)
+        return bytearray(misc.read(SIZE))
+
+
+def set_read_only(path, read_only):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        fcntl.ioctl(fd, BLKROSET, struct.pack("i", 1 if read_only else 0))
+    finally:
+        os.close(fd)
+
+
+def write(bc):
+    struct.pack_into("<I", bc, 28, zlib.crc32(bytes(bc[:28])))
+    part = os.path.realpath(MISC)
+    block = stat.S_ISBLK(os.stat(part).st_mode)
+    # The initramfs flags the whole eMMC and each partition read-only, and a
+    # partition is writable only while its disk is too. Every other partition
+    # keeps its own flag, so lifting the disk's for this write opens misc only.
+    disk = others = None
+    if block:
+        name = os.path.basename(part)
+        disk_name = os.path.basename(os.path.realpath(f"/sys/class/block/{name}/.."))
+        disk = f"/dev/{disk_name}"
+        others = [f"/dev/{p}" for p in os.listdir(f"/sys/block/{disk_name}")
+                  if p.startswith(disk_name) and p != name]
+        for other in others:
+            set_read_only(other, True)
+        set_read_only(disk, False)
+        set_read_only(part, False)
+    try:
+        fd = os.open(part, os.O_WRONLY | os.O_SYNC)
+        try:
+            os.pwrite(fd, bytes(bc), OFF)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        if block:
+            set_read_only(part, True)
+            set_read_only(disk, True)
+    fd = os.open(part, os.O_RDONLY)
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        back = os.pread(fd, SIZE, OFF)
+    finally:
+        os.close(fd)
+    if back != bytes(bc):
+        sys.exit("misc: read back differs after writing")
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] not in ("status", "linux-ok", "android"):
+        sys.exit(__doc__)
+    bc = read()
+    a, b = decode(bc)
+    if args[0] == "status":
+        show(bc)
+        return
+    if args[0] == "linux-ok":
+        # This U-Boot skips a slot with no tries left even when it is marked
+        # successful (seen 2026-11-22: a power off woke into Android), so
+        # refill the tries too.
+        if b["ok"] and b["tries"] >= LINUX_TRIES:
+            return
+        struct.pack_into("<H", bc, 14, encode(b["raw"], ok=1, tries=max(b["tries"], LINUX_TRIES)))
+    else:
+        if not a["ok"]:
+            sys.exit("slot a (Android) is not marked successful: not switching")
+        struct.pack_into("<H", bc, 12, encode(a["raw"], prio=15))
+        struct.pack_into("<H", bc, 14, encode(b["raw"], prio=14))
+    write(bc)
+    show(bc)
+    if args[1:] == ["--reboot"]:
+        subprocess.run(["systemctl", "reboot"], check=False)
+
+
+if __name__ == "__main__":
+    main()

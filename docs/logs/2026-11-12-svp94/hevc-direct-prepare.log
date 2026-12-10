@@ -1,0 +1,8 @@
+mode=prepare (no scanout changes) path=direct PRIME import max_frames=100; hardware decode required
+[AVHWFramesContext @ 0xaaaabad8dc00] Using V4L2 media driver cedrus (6.18.62) for S265
+hardware frame: 1920x1080 DRM PRIME, object bytes=3133440, pitch=1920, UV offset=2088960
+frames=25 elapsed=0.096 s
+frames=50 elapsed=0.179 s
+frames=75 elapsed=0.265 s
+frames=100 elapsed=0.346 s
+frames=100 wall=0.408 s cpu=0.173 s sample_hash=0000000000000000 result=0

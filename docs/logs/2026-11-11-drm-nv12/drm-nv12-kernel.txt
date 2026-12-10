@@ -1,0 +1,2 @@
+Linux hy320f 6.18.62 #88 SMP PREEMPT Wed Nov 11 17:57:48 CET 2026 aarch64 GNU/Linux
+console=ttyS0,115200 console=tty0 fbcon=font:TER16x32 earlycon=uart8250,mmio32,0x02600000 keep_bootcon clk_ignore_unused loglevel=8 rdinit=/init h726_afbd.video=1

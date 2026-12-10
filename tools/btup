@@ -1,0 +1,69 @@
+#!/bin/bash
+# HY320F: bring up the Bluetooth half of the AIC8800D80 (H4 over UART1,
+# /dev/ttyS1) and attach it to the kernel with btattach (runs in the
+# foreground; meant for a systemd service). Needs the Wi-Fi driver
+# (aic8800_bsp) loaded first: it uploads the BT patches over SDIO.
+#
+# Vendor DT: btlpm uart_index = 1, uart1 pins PG6-9 (TX, RX, RTS, CTS),
+# bt_wake = PM2, bt_hostwake = PM3, bt_rst_n = PM4. The PG6-9 mux value
+# is not known (sdc1 on PG0-5 turned out to be 4, not the A523 value 2),
+# so this script tries candidates with an HCI_Reset and remembers the hit.
+TTY=/dev/ttyS1
+STATE=/var/lib/hy320f/bt.conf
+LOG=${LOG:-/run/btup.log}
+
+dm() { if command -v devmem >/dev/null 2>&1; then devmem "$@"; else busybox devmem "$@"; fi; }
+setbits() { local v; v=$(dm $1 32); dm $1 32 $(( (v & ~$2) | $3 )); }
+say() { echo "[bt] $*"; echo "[bt] $*" >> "$LOG"; }
+
+[ -e $TTY ] || { say "$TTY missing"; exit 1; }
+grep -q '^aic8800_bsp ' /proc/modules || say "warning: aic8800_bsp not loaded (BT patches missing)"
+
+# PM2 bt_wake out high, PM4 reset out; PM3 hostwake stays input.
+setbits 0x07022030 0x000f0f00 0x00010100
+setbits 0x07022040 0x14 0x04                   # wake high, reset low
+sleep 0.2
+setbits 0x07022040 0x10 0x10                   # reset released
+sleep 0.5
+setbits 0x02000144 0x000ff000 0x00055000      # PG6-9 pull-up
+
+mux() {  # PG6,7 in cfg0 [31:24], PG8,9 in cfg1 [7:0]
+	setbits 0x02000120 0xff000000 $(( ($1 * 0x11) << 24 ))
+	setbits 0x02000124 0x000000ff $(( $1 * 0x11 ))
+}
+
+hci_reset() {  # $1 = baud; prints the reply in hex
+	stty -F $TTY "$1" raw -echo crtscts 2>/dev/null || return 1
+	exec 3<>$TTY
+	( timeout 1 dd bs=1 count=7 <&3 2>/dev/null | od -An -tx1 | tr -d ' \n' > /run/bt.reply ) &
+	sleep 0.1
+	printf '\x01\x03\x0c\x00' >&3
+	wait
+	exec 3>&-
+	cat /run/bt.reply
+}
+
+found=""
+cands="2 4 3 5 6 7"
+[ -f $STATE ] && . $STATE && cands="$MUX $cands"
+for attempt in 1 2; do
+	for m in $cands; do
+		mux $m
+		for b in 1500000 115200; do
+			r=$(hci_reset $b)
+			say "mux $m @ $b (try $attempt): reply '${r}'"
+			case "$r" in *040e04??030c00*) found="$m $b"; break 3;; esac
+		done
+	done
+	sleep 0.3
+done
+[ -n "$found" ] || { say "no HCI reply on any mux/baud"; exit 1; }
+set -- $found
+mkdir -p "${STATE%/*}"; echo "MUX=$1" > $STATE
+say "controller answers on mux $1 at $2 baud; attaching"
+btattach -B $TTY -P h4 -S "$2"
+rc=$?
+# Reset the controller after btattach exits so the next attach does not
+# inherit an active LE scan (Opcode 0x2010 Command Disallowed).
+hci_reset "$2" >/dev/null 2>&1 || true
+exit "$rc"

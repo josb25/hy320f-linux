@@ -1,0 +1,20 @@
+● Video  --vid=1  (hevc 1920x1080 24 fps) [default]
+[vd] Container reported FPS: 24.000000
+[vd] Codec list:
+[vd]     hevc - HEVC (High Efficiency Video Coding)
+[vd]     hevc_v4l2m2m (hevc) - V4L2 mem2mem HEVC decoder wrapper
+[vd] Opening decoder hevc
+[vd] Looking at hwdec hevc-v4l2request-copy...
+[vd] Trying hardware decoding via hevc-v4l2request-copy.
+[vd] Requesting 4 threads for decoding.
+[vd] Selected decoder: hevc - HEVC (High Efficiency Video Coding)
+[vd] Pixel formats supported by decoder: drm_prime yuv420p10le
+[vd] Codec profile: Main 10 (0x2)
+[vd] Requesting pixfmt 'drm_prime' from decoder.
+Using hardware decoding (v4l2request-copy).
+[vd] Decoder format: 1920x1080 [0:1] nv12 bt.2020-ncl/bt.2020/pq/limited/auto CL=mpeg2/4/h264 crop=1920x1080+0+0 A=none
+VO: [null] 1920x1080 nv12
+V: 00:00:00 / 00:00:08 (0%)
+[vd] Uninit decoder.
+V: 00:00:00 / 00:00:08 (0%)
+Exiting... (End of file)

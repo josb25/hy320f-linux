@@ -1,0 +1,4 @@
+target_platform = "linux-arm64x11-egl"
+target_os = "linux"
+target_cpu = "arm64"
+build_with_separate_cobalt_toolchain = false

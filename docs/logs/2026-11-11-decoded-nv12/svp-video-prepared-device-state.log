@@ -1,0 +1,16 @@
+Linux hy320f 6.18.62 #88 SMP PREEMPT Wed Nov 11 17:57:48 CET 2026 aarch64 GNU/Linux
+7748e999f668e50738c999c9962b9823f0bc71bd075b1fc40cae4b391254dfbf  /root/svp/svp-video-prepared
+1c27bfe475a4b3d2d0f10a011781023a1b7c1efce3c60b8d86af08d3f3ce5dfd  /lib/modules/6.18.62/kernel/drivers/staging/media/sunxi/cedrus/sunxi-cedrus.ko
+28b6791c3ce0bc89ee6a6f2f3a42ee858067f34766b2ab682e97d2d60889bf8a  /root/vt/hevc-1080-bt709.mp4
+Module                  Size  Used by
+panfrost               77824  11
+drm_shmem_helper       28672  1 panfrost
+gpu_sched              40960  1 panfrost
+sunxi_cedrus           49152  0
+videobuf2_dma_contig    16384  1 sunxi_cedrus
+videobuf2_memops       12288  1 videobuf2_dma_contig
+v4l2_mem2mem           36864  1 sunxi_cedrus
+videobuf2_v4l2         28672  2 sunxi_cedrus,v4l2_mem2mem
+videobuf2_common       57344  5 sunxi_cedrus,videobuf2_dma_contig,videobuf2_v4l2,v4l2_mem2mem,videobuf2_memops
+aic8800_fdrv          516096  0
+aic8800_bsp           102400  1 aic8800_fdrv

@@ -1,0 +1,669 @@
+H726 display IOMMU: the A523/T527 sun50i-iommu work by Justin Suess
+(minimyth2) and Juan Manuel Lopez Carrillo (github.com/ut-slayer/
+orangepi-4a-mainline, patches 0013 0017 0033 0035 0036 0051 0055: BSP
+PGTABLE_V1 PTE READABLE/WRITABLE bits, range TLB invalidation, DRAM-base fold,
+per-variant bypass/prefetch), plus an H726 variant (master 2 = AFBD display)
+and optional clock/reset.
+
+--- a/drivers/iommu/sun50i-iommu.c	2026-11-10 17:06:52.743416231 +0100
++++ b/drivers/iommu/sun50i-iommu.c	2026-11-10 17:06:52.744557882 +0100
+@@ -19,6 +19,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm.h>
++#include <linux/property.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/reset.h>
+ #include <linux/sizes.h>
+@@ -44,20 +45,38 @@
+ #define IOMMU_TLB_ENABLE_REG		0x060
+ #define IOMMU_TLB_PREFETCH_REG		0x070
+ #define IOMMU_TLB_PREFETCH_MASTER_ENABLE(m)	BIT(m)
++/*
++ * Only prefetch valid pages into the TLB/PTW caches (bits present since
++ * the v14 revision of the IOMMU, e.g. A523; reserved/ignored on older
++ * revisions).
++ */
++#define IOMMU_TLB_PREFETCH_ONLY_VALID		(BIT(16) | BIT(17))
+ 
+ #define IOMMU_TLB_FLUSH_REG		0x080
+ #define IOMMU_TLB_FLUSH_PTW_CACHE		BIT(17)
+ #define IOMMU_TLB_FLUSH_MACRO_TLB		BIT(16)
+-#define IOMMU_TLB_FLUSH_MICRO_TLB(i)		(BIT(i) & GENMASK(5, 0))
++#define IOMMU_TLB_FLUSH_MICRO_TLB(i)		(BIT(i) & GENMASK(6, 0))
+ 
++/*
++ * Range invalidation (BSP "invalid mode 1"): TLB since iommu v12,
++ * PTW since v14. The vendor ALWAYS uses it on the A523/T527 v15
++ * (sunxi-iommu-v1.c: tlb_invalid_mode=1/ptw_invalid_mode=1); mode 0
++ * addr+mask is the H6/H616 legacy.
++ */
++#define IOMMU_TLB_IVLD_MODE_SEL_REG	0x084
++#define IOMMU_TLB_IVLD_START_ADDR_REG	0x088
++#define IOMMU_TLB_IVLD_END_ADDR_REG	0x08c
+ #define IOMMU_TLB_IVLD_ADDR_REG		0x090
+ #define IOMMU_TLB_IVLD_ADDR_MASK_REG	0x094
+ #define IOMMU_TLB_IVLD_ENABLE_REG	0x098
+ #define IOMMU_TLB_IVLD_ENABLE_ENABLE		BIT(0)
+ 
++#define IOMMU_PC_IVLD_MODE_SEL_REG	0x09c
+ #define IOMMU_PC_IVLD_ADDR_REG		0x0a0
++#define IOMMU_PC_IVLD_START_ADDR_REG	0x0a4
+ #define IOMMU_PC_IVLD_ENABLE_REG	0x0a8
+ #define IOMMU_PC_IVLD_ENABLE_ENABLE		BIT(0)
++#define IOMMU_PC_IVLD_END_ADDR_REG	0x0ac
+ 
+ #define IOMMU_DM_AUT_CTRL_REG(d)	(0x0b0 + ((d) / 2) * 4)
+ #define IOMMU_DM_AUT_CTRL_RD_UNAVAIL(d, m)	(1 << (((d & 1) * 16) + ((m) * 2)))
+@@ -97,12 +116,37 @@
+ 
+ #define SPAGE_SIZE			4096
+ 
++struct sun50i_iommu_variant {
++	u32 tlb_prefetch;
++	/*
++	 * micro-TLBs covered by the global flush. The v15 has 7 masters
++	 * (ISP CSI VE0 VE1 G2D DE DI): the BSP's sunxi_tlb_flush writes
++	 * 0x0003007f. Without bit 6, the DI micro-TLB would keep
++	 * stale translations after each unmap (DMA to freed pages).
++	 */
++	u32 tlb_flush_micro;
++	/*
++	 * BYPASS_REG value (1 = master NOT translated). The BSP starts with
++	 * DEFAULT_BYPASS_VALUE 0x7f and each master's driver opts in
++	 * (sunxi_enable_device_iommu): a translated master with no mappings = every
++	 * DMA of it is a fault (and on the A523, a risk of an MBUS wedge).
++	 * Mainline only wires up the DE (iommus= in the DTS) -> only its bit at 0.
++	 */
++	u32 bypass_val;
++	/* use range invalidation (START/END + MODE_SEL=1, BSP v14+) */
++	bool has_ivld_range;
++	/* PTE with direct READABLE/WRITABLE bits (BSP PGTABLE_V1), not ACI */
++	bool bsp_pte_perms;
++};
++
+ struct sun50i_iommu {
+ 	struct iommu_device iommu;
+ 
+ 	/* Lock to modify the IOMMU registers */
+ 	spinlock_t iommu_lock;
+ 
++	const struct sun50i_iommu_variant *variant;
++
+ 	struct device *dev;
+ 	void __iomem *base;
+ 	struct reset_control *reset;
+@@ -194,9 +238,25 @@
+ #define SUN50I_DTE_PT_ATTRS		GENMASK(1, 0)
+ #define SUN50I_DTE_PT_VALID		1
+ 
++/*
++ * OJO: comparar contra SUN50I_IOMMU_DRAM_BASE (constante), NUNCA contra
++ * PHYS_OFFSET. With CONFIG_ARM64_VA_BITS_52 on silicon without LPA2 (the
++ * T527's A55) the kernel falls back to 48 bits and sets memstart_addr to a huge value
++ * (0xFFF1000040000000), so "addr < PHYS_OFFSET" is ALWAYS true and
++ * the +4G fold corrupted the pointer of EVERY table read back from a DTE
++ * (Oops in map+0x18c / unmap+0x44). 2732 already switched the PTE version to
++ * the constant; this one had been left with PHYS_OFFSET (2409).
++ */
++#define SUN50I_IOMMU_DRAM_BASE		0x40000000UL
++
+ static phys_addr_t sun50i_dte_get_pt_address(u32 dte)
+ {
+-	return (phys_addr_t)dte & SUN50I_DTE_PT_ADDRESS_MASK;
++	phys_addr_t dte_addr = dte & SUN50I_DTE_PT_ADDRESS_MASK;
++
++	if (dte_addr < SUN50I_IOMMU_DRAM_BASE)
++		dte_addr += SZ_4G;
++
++	return dte_addr;
+ }
+ 
+ static bool sun50i_dte_is_pt_valid(u32 dte)
+@@ -254,9 +314,28 @@
+ #define SUN50I_PTE_ACI_MASK		GENMASK(7, 4)
+ #define SUN50I_PTE_PAGE_VALID		BIT(1)
+ 
++/*
++ * The IOMMU's output address space is 32 bits wide, while DRAM starts at
++ * 0x40000000, so on 4 GiB boards the top gigabyte of DRAM lies above the
++ * 32-bit boundary. The interconnect aliases IOMMU-side output addresses
++ * 0x0 - 0x40000000 (a hole from the IOMMU's point of view, as no DRAM
++ * lives there) onto that high gigabyte, so leaf page addresses must be
++ * folded into the alias window when mapping and unfolded when resolving.
++ * The vendor driver applies the same transformation for this whole IOMMU
++ * generation ("iommu phy" vs "cpu phy" in their pagetable code:
++ * cpu_phy_to_iommu_phy / iommu_phy_to_cpu_phy, BSP
++ * sunxi-iommu-pgtable.h). SUN50I_IOMMU_DRAM_BASE is defined above,
++ * next to the DTE decoder, which uses the same fold.
++ */
++
+ static phys_addr_t sun50i_pte_get_page_address(u32 pte)
+ {
+-	return (phys_addr_t)pte & SUN50I_PTE_PAGE_ADDRESS_MASK;
++	phys_addr_t page = (phys_addr_t)pte & SUN50I_PTE_PAGE_ADDRESS_MASK;
++
++	if (page < SUN50I_IOMMU_DRAM_BASE)
++		page += SZ_4G;
++
++	return page;
+ }
+ 
+ static enum sun50i_iommu_aci sun50i_get_pte_aci(u32 pte)
+@@ -269,21 +348,43 @@
+ 	return pte & SUN50I_PTE_PAGE_VALID;
+ }
+ 
+-static u32 sun50i_mk_pte(phys_addr_t page, int prot)
++/*
++ * PTE permissions on the v15 (A523/T527): the BSP (sunxi_mk_pte in
++ * sunxi-iommu-pgtable.c, PGTABLE_V1) pone bits directos READABLE=BIT(2)
++ * and WRITABLE=BIT(3); it does NOT use the H6 ACI scheme (bits 7:4 + DM_AUT).
++ * With the mainline PTE (bits 2/3 zero) the v15 walks without a
++ * fault but the master's reads return ZEROS (black screen:
++ * the RCQ reads zeros -> DE registers at zero, no planes or background).
++ */
++#define SUN50I_PTE_PAGE_READABLE	BIT(2)
++#define SUN50I_PTE_PAGE_WRITABLE	BIT(3)
++
++static u32 sun50i_mk_pte(phys_addr_t page, int prot,
++			 const struct sun50i_iommu_variant *variant)
+ {
+ 	enum sun50i_iommu_aci aci;
+ 	u32 flags = 0;
+ 
+-	if ((prot & (IOMMU_READ | IOMMU_WRITE)) == (IOMMU_READ | IOMMU_WRITE))
+-		aci = SUN50I_IOMMU_ACI_RD_WR;
+-	else if (prot & IOMMU_READ)
+-		aci = SUN50I_IOMMU_ACI_RD;
+-	else if (prot & IOMMU_WRITE)
+-		aci = SUN50I_IOMMU_ACI_WR;
+-	else
+-		aci = SUN50I_IOMMU_ACI_NONE;
++	if (variant->bsp_pte_perms) {
++		if (prot & IOMMU_READ)
++			flags |= SUN50I_PTE_PAGE_READABLE;
++		if (prot & IOMMU_WRITE)
++			flags |= SUN50I_PTE_PAGE_WRITABLE;
++	} else {
++		if ((prot & (IOMMU_READ | IOMMU_WRITE)) == (IOMMU_READ | IOMMU_WRITE))
++			aci = SUN50I_IOMMU_ACI_RD_WR;
++		else if (prot & IOMMU_READ)
++			aci = SUN50I_IOMMU_ACI_RD;
++		else if (prot & IOMMU_WRITE)
++			aci = SUN50I_IOMMU_ACI_WR;
++		else
++			aci = SUN50I_IOMMU_ACI_NONE;
+ 
+-	flags |= FIELD_PREP(SUN50I_PTE_ACI_MASK, aci);
++		flags |= FIELD_PREP(SUN50I_PTE_ACI_MASK, aci);
++	}
++
++	if (page >= SZ_4G)
++		page -= SZ_4G;
+ 	page &= SUN50I_PTE_PAGE_ADDRESS_MASK;
+ 	return page | flags | SUN50I_PTE_PAGE_VALID;
+ }
+@@ -298,14 +399,23 @@
+ 	dma_sync_single_for_device(iommu->dev, dma, size, DMA_TO_DEVICE);
+ }
+ 
++/*
++ * With has_ivld_range (v15/A523) the BSP's range mode is used: START/END
++ * and ENABLE; iova_end is ignored in the legacy addr+mask mode.
++ */
+ static void sun50i_iommu_zap_iova(struct sun50i_iommu *iommu,
+-				  unsigned long iova)
++				  unsigned long iova, unsigned long iova_end)
+ {
+ 	u32 reg;
+ 	int ret;
+ 
+-	iommu_write(iommu, IOMMU_TLB_IVLD_ADDR_REG, iova);
+-	iommu_write(iommu, IOMMU_TLB_IVLD_ADDR_MASK_REG, GENMASK(31, 12));
++	if (iommu->variant->has_ivld_range) {
++		iommu_write(iommu, IOMMU_TLB_IVLD_START_ADDR_REG, iova);
++		iommu_write(iommu, IOMMU_TLB_IVLD_END_ADDR_REG, iova_end);
++	} else {
++		iommu_write(iommu, IOMMU_TLB_IVLD_ADDR_REG, iova);
++		iommu_write(iommu, IOMMU_TLB_IVLD_ADDR_MASK_REG, GENMASK(31, 12));
++	}
+ 	iommu_write(iommu, IOMMU_TLB_IVLD_ENABLE_REG,
+ 		    IOMMU_TLB_IVLD_ENABLE_ENABLE);
+ 
+@@ -316,12 +426,17 @@
+ }
+ 
+ static void sun50i_iommu_zap_ptw_cache(struct sun50i_iommu *iommu,
+-				       unsigned long iova)
++				       unsigned long iova, unsigned long iova_end)
+ {
+ 	u32 reg;
+ 	int ret;
+ 
+-	iommu_write(iommu, IOMMU_PC_IVLD_ADDR_REG, iova);
++	if (iommu->variant->has_ivld_range) {
++		iommu_write(iommu, IOMMU_PC_IVLD_START_ADDR_REG, iova);
++		iommu_write(iommu, IOMMU_PC_IVLD_END_ADDR_REG, iova_end);
++	} else {
++		iommu_write(iommu, IOMMU_PC_IVLD_ADDR_REG, iova);
++	}
+ 	iommu_write(iommu, IOMMU_PC_IVLD_ENABLE_REG,
+ 		    IOMMU_PC_IVLD_ENABLE_ENABLE);
+ 
+@@ -338,17 +453,45 @@
+ 
+ 	iommu_write(iommu, IOMMU_AUTO_GATING_REG, 0);
+ 
+-	sun50i_iommu_zap_iova(iommu, iova);
+-	sun50i_iommu_zap_iova(iommu, iova + SPAGE_SIZE);
+-	if (size > SPAGE_SIZE) {
+-		sun50i_iommu_zap_iova(iommu, iova + size);
+-		sun50i_iommu_zap_iova(iommu, iova + size + SPAGE_SIZE);
+-	}
+-	sun50i_iommu_zap_ptw_cache(iommu, iova);
+-	sun50i_iommu_zap_ptw_cache(iommu, iova + SZ_1M);
+-	if (size > SZ_1M) {
+-		sun50i_iommu_zap_ptw_cache(iommu, iova + size);
+-		sun50i_iommu_zap_ptw_cache(iommu, iova + size + SZ_1M);
++	if (iommu->variant->has_ivld_range) {
++		/*
++		 * The BSP's sunxi_zap_tlb sequence for v14+ (ranges with a
++		 * margin), with two clamps the BSP does not need because it does not
++		 * asigna IOVA top-down como dma-iommu:
++		 * - END is written into a 32-bit register and the aperture
++		 *   ends at 0xFFFFFFFF, so iova+size(+margin) == 4G is
++		 *   the COMMON case, not the edge: without a clamp the truncated END
++		 *   ends up BELOW START and the hottest pages are not even
++		 *   get invalidated.
++		 * - start-1M/START-1page underflows with small buffers (the
++		 *   primera pasada ya cubre <1M): clamp inferior a iova.
++		 */
++		u64 end = (u64)iova + size;
++		u64 lim = SZ_4G - 1;
++
++		sun50i_iommu_zap_iova(iommu, iova,
++				      min_t(u64, (u64)iova + 2 * SPAGE_SIZE, lim));
++		sun50i_iommu_zap_iova(iommu,
++				      max_t(u64, end - SPAGE_SIZE, iova),
++				      min_t(u64, end + 8 * SPAGE_SIZE, lim));
++		sun50i_iommu_zap_ptw_cache(iommu, iova,
++					   min_t(u64, (u64)iova + SZ_1M, lim));
++		sun50i_iommu_zap_ptw_cache(iommu,
++					   size >= SZ_1M ? end - SZ_1M : iova,
++					   min_t(u64, end, lim));
++	} else {
++		sun50i_iommu_zap_iova(iommu, iova, 0);
++		sun50i_iommu_zap_iova(iommu, iova + SPAGE_SIZE, 0);
++		if (size > SPAGE_SIZE) {
++			sun50i_iommu_zap_iova(iommu, iova + size, 0);
++			sun50i_iommu_zap_iova(iommu, iova + size + SPAGE_SIZE, 0);
++		}
++		sun50i_iommu_zap_ptw_cache(iommu, iova, 0);
++		sun50i_iommu_zap_ptw_cache(iommu, iova + SZ_1M, 0);
++		if (size > SZ_1M) {
++			sun50i_iommu_zap_ptw_cache(iommu, iova + size, 0);
++			sun50i_iommu_zap_ptw_cache(iommu, iova + size + SZ_1M, 0);
++		}
+ 	}
+ 
+ 	iommu_write(iommu, IOMMU_AUTO_GATING_REG, IOMMU_AUTO_GATING_ENABLE);
+@@ -365,12 +508,7 @@
+ 		    IOMMU_TLB_FLUSH_REG,
+ 		    IOMMU_TLB_FLUSH_PTW_CACHE |
+ 		    IOMMU_TLB_FLUSH_MACRO_TLB |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(5) |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(4) |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(3) |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(2) |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(1) |
+-		    IOMMU_TLB_FLUSH_MICRO_TLB(0));
++		    iommu->variant->tlb_flush_micro);
+ 
+ 	ret = readl_poll_timeout_atomic(iommu->base + IOMMU_TLB_FLUSH_REG,
+ 					reg, !reg,
+@@ -410,6 +548,12 @@
+ 	struct sun50i_iommu *iommu = sun50i_domain->iommu;
+ 	unsigned long flags;
+ 
++	/* freshly created domain that was never attached: iommu still NULL (as in
++	 * flush_iotlb_all; without this guard, iommu_map() on that domain
++	 * dereferences NULL in the spinlock) */
++	if (!iommu)
++		return 0;
++
+ 	spin_lock_irqsave(&iommu->iommu_lock, flags);
+ 	sun50i_iommu_zap_range(iommu, iova, size);
+ 	spin_unlock_irqrestore(&iommu->iommu_lock, flags);
+@@ -446,13 +590,13 @@
+ 
+ 	iommu_write(iommu, IOMMU_TTB_REG, sun50i_domain->dt_dma);
+ 	iommu_write(iommu, IOMMU_TLB_PREFETCH_REG,
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(0) |
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(1) |
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(2) |
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(3) |
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(4) |
+-		    IOMMU_TLB_PREFETCH_MASTER_ENABLE(5));
+-	iommu_write(iommu, IOMMU_BYPASS_REG, 0);
++		    iommu->variant->tlb_prefetch);
++	if (iommu->variant->has_ivld_range) {
++		/* BSP hw_init: range invalidation (mode 1) on TLB and PTW */
++		iommu_write(iommu, IOMMU_TLB_IVLD_MODE_SEL_REG, 1);
++		iommu_write(iommu, IOMMU_PC_IVLD_MODE_SEL_REG, 1);
++	}
++	iommu_write(iommu, IOMMU_BYPASS_REG, iommu->variant->bypass_val);
+ 	iommu_write(iommu, IOMMU_INT_ENABLE_REG, IOMMU_INT_MASK);
+ 	iommu_write(iommu, IOMMU_DM_AUT_CTRL_REG(SUN50I_IOMMU_ACI_NONE),
+ 		    IOMMU_DM_AUT_CTRL_RD_UNAVAIL(SUN50I_IOMMU_ACI_NONE, 0) |
+@@ -538,7 +682,12 @@
+ 		return ERR_PTR(-ENOMEM);
+ 	}
+ 
+-	/* We rely on the physical address and DMA address being the same */
++	/*
++	 * We rely on the physical address and DMA address being the same:
++	 * free_page_table() unmaps with virt_to_phys(), and the DTE fold
++	 * assumes raw DRAM physicals. SLAB_CACHE_DMA32 keeps this true (no
++	 * SWIOTLB bounce); if it ever fires, the unmap leaks a bounce slot.
++	 */
+ 	WARN_ON(pt_dma != virt_to_phys(page_table));
+ 
+ 	return page_table;
+@@ -553,6 +702,25 @@
+ 	kmem_cache_free(iommu->pt_pool, page_table);
+ }
+ 
++/*
++ * Diagnostics: the boot Oops (sun50i_iommu_map+0x18c) was the
++ * deref of an L2 table derived from a corrupt DTE. Check that the DTE's
++ * phys is real RAM before phys_to_virt; if not, complain with all the
++ * context and return NULL instead of killing the kernel.
++ */
++static u32 *sun50i_dte_to_pt(u32 dte, dma_addr_t iova, const char *who)
++{
++	phys_addr_t pt_phys = sun50i_dte_get_pt_address(dte);
++
++	if (WARN_ONCE(!pfn_valid(PHYS_PFN(pt_phys)),
++		      "sun50i-iommu %s: DTE corrupto 0x%08x -> pt_phys %pa (iova %pad, dte idx %u)\n",
++		      who, dte, &pt_phys, &iova,
++		      sun50i_iova_get_dte_index(iova)))
++		return NULL;
++
++	return (u32 *)phys_to_virt(pt_phys);
++}
++
+ static u32 *sun50i_dte_get_page_table(struct sun50i_iommu_domain *sun50i_domain,
+ 				      dma_addr_t iova, gfp_t gfp)
+ {
+@@ -565,8 +733,8 @@
+ 	dte_addr = &sun50i_domain->dt[sun50i_iova_get_dte_index(iova)];
+ 	dte = *dte_addr;
+ 	if (sun50i_dte_is_pt_valid(dte)) {
+-		phys_addr_t pt_phys = sun50i_dte_get_pt_address(dte);
+-		return (u32 *)phys_to_virt(pt_phys);
++		page_table = sun50i_dte_to_pt(dte, iova, "map");
++		return page_table ?: ERR_PTR(-EIO);
+ 	}
+ 
+ 	page_table = sun50i_iommu_alloc_page_table(iommu, gfp);
+@@ -576,11 +744,13 @@
+ 	dte = sun50i_mk_dte(virt_to_phys(page_table));
+ 	old_dte = cmpxchg(dte_addr, 0, dte);
+ 	if (old_dte) {
+-		phys_addr_t installed_pt_phys =
+-			sun50i_dte_get_pt_address(old_dte);
+-		u32 *installed_pt = phys_to_virt(installed_pt_phys);
++		u32 *installed_pt = sun50i_dte_to_pt(old_dte, iova, "map/race");
+ 		u32 *drop_pt = page_table;
+ 
++		if (!installed_pt) {
++			sun50i_iommu_free_page_table(iommu, drop_pt);
++			return ERR_PTR(-EIO);
++		}
+ 		page_table = installed_pt;
+ 		dte = old_dte;
+ 		sun50i_iommu_free_page_table(iommu, drop_pt);
+@@ -602,12 +772,18 @@
+ 	u32 *page_table, *pte_addr;
+ 	int ret = 0;
+ 
+-	/* the IOMMU can only handle 32-bit addresses, both input and output */
+-	if ((uint64_t)paddr >> 32) {
+-		ret = -EINVAL;
+-		dev_warn_once(iommu->dev,
+-			      "attempt to map address beyond 4GB\n");
+-		goto out;
++	/*
++	 * The PTE fold only represents [DRAM_BASE, DRAM_BASE+4G): a
++	 * paddr outside it (MMIO <1G, or >5G on a future SoC) would be stored as a
++	 * silent alias. No such paddr exists on the T527; the guard is
++	 * defensive (it replaces vanilla's 'beyond 4GB' -EINVAL).
++	 */
++	if (paddr < SUN50I_IOMMU_DRAM_BASE ||
++	    paddr - SUN50I_IOMMU_DRAM_BASE >= SZ_4G) {
++		dev_err_once(iommu->dev,
++			     "paddr %pa outside the PTE fold window\n",
++			     &paddr);
++		return -EINVAL;
+ 	}
+ 
+ 	page_table = sun50i_dte_get_page_table(sun50i_domain, iova, gfp);
+@@ -627,7 +803,7 @@
+ 		goto out;
+ 	}
+ 
+-	*pte_addr = sun50i_mk_pte(paddr, prot);
++	*pte_addr = sun50i_mk_pte(paddr, prot, iommu->variant);
+ 	sun50i_table_flush(sun50i_domain, pte_addr, 1);
+ 	*mapped = size;
+ 
+@@ -639,7 +815,6 @@
+ 				 size_t size, size_t count, struct iommu_iotlb_gather *gather)
+ {
+ 	struct sun50i_iommu_domain *sun50i_domain = to_sun50i_domain(domain);
+-	phys_addr_t pt_phys;
+ 	u32 *pte_addr;
+ 	u32 dte;
+ 
+@@ -647,8 +822,10 @@
+ 	if (!sun50i_dte_is_pt_valid(dte))
+ 		return 0;
+ 
+-	pt_phys = sun50i_dte_get_pt_address(dte);
+-	pte_addr = (u32 *)phys_to_virt(pt_phys) + sun50i_iova_get_pte_index(iova);
++	pte_addr = sun50i_dte_to_pt(dte, iova, "unmap");
++	if (!pte_addr)
++		return 0;
++	pte_addr += sun50i_iova_get_pte_index(iova);
+ 
+ 	if (!sun50i_pte_is_page_valid(*pte_addr))
+ 		return 0;
+@@ -663,7 +840,6 @@
+ 					     dma_addr_t iova)
+ {
+ 	struct sun50i_iommu_domain *sun50i_domain = to_sun50i_domain(domain);
+-	phys_addr_t pt_phys;
+ 	u32 *page_table;
+ 	u32 dte, pte;
+ 
+@@ -671,8 +847,9 @@
+ 	if (!sun50i_dte_is_pt_valid(dte))
+ 		return 0;
+ 
+-	pt_phys = sun50i_dte_get_pt_address(dte);
+-	page_table = (u32 *)phys_to_virt(pt_phys);
++	page_table = sun50i_dte_to_pt(dte, iova, "iova_to_phys");
++	if (!page_table)
++		return 0;
+ 	pte = page_table[sun50i_iova_get_pte_index(iova)];
+ 	if (!sun50i_pte_is_page_valid(pte))
+ 		return 0;
+@@ -740,10 +917,20 @@
+ static void sun50i_iommu_detach_domain(struct sun50i_iommu *iommu,
+ 				       struct sun50i_iommu_domain *sun50i_domain)
+ {
++	unsigned long flags;
+ 	unsigned int i;
+ 
++	/*
++	 * Invalidate TLB/PTW BEFORE freeing the tables: a walker with a
++	 * hot macro-TLB/PTW could read back an already freed PT (a DMA
++	 * use-after-free) in the window until the final disable. The BSP never frees
++	 * PTs at runtime, so this window only exists in mainline.
++	 */
++	spin_lock_irqsave(&iommu->iommu_lock, flags);
++	sun50i_iommu_flush_all_tlb(iommu);
++	spin_unlock_irqrestore(&iommu->iommu_lock, flags);
++
+ 	for (i = 0; i < NUM_DT_ENTRIES; i++) {
+-		phys_addr_t pt_phys;
+ 		u32 *page_table;
+ 		u32 *dte_addr;
+ 		u32 dte;
+@@ -756,8 +943,10 @@
+ 		memset(dte_addr, 0, sizeof(*dte_addr));
+ 		sun50i_table_flush(sun50i_domain, dte_addr, 1);
+ 
+-		pt_phys = sun50i_dte_get_pt_address(dte);
+-		page_table = phys_to_virt(pt_phys);
++		page_table = sun50i_dte_to_pt(dte, (dma_addr_t)i << 20,
++					      "detach");
++		if (!page_table)
++			continue;
+ 		sun50i_iommu_free_page_table(iommu, page_table);
+ 	}
+ 
+@@ -868,13 +1057,18 @@
+ 				      unsigned master, phys_addr_t iova,
+ 				      unsigned prot)
+ {
+-	dev_err(iommu->dev, "Page fault for %pad (master %d, dir %s)\n",
+-		&iova, master, (prot == IOMMU_FAULT_WRITE) ? "wr" : "rd");
++	/*
++	 * Ratelimited: a scanout engine faulting at 60fps floods a serial
++	 * console (~9.5ms/line at 115200, IRQs off, iommu_lock held) into an
++	 * RCU stall - lived through on this platform (T527 bring-up).
++	 */
++	dev_err_ratelimited(iommu->dev, "Page fault for %pad (master %d, dir %s)\n",
++			    &iova, master, (prot == IOMMU_FAULT_WRITE) ? "wr" : "rd");
+ 
+ 	if (iommu->domain)
+ 		report_iommu_fault(iommu->domain, iommu->dev, iova, prot);
+ 	else
+-		dev_err(iommu->dev, "Page fault while iommu not attached to any domain?\n");
++		dev_err_ratelimited(iommu->dev, "Page fault while iommu not attached to any domain?\n");
+ 
+ 	sun50i_iommu_zap_range(iommu, iova, SPAGE_SIZE);
+ }
+@@ -891,7 +1085,10 @@
+ 
+ 	iova = iommu_read(iommu, addr_reg);
+ 	blame = iommu_read(iommu, blame_reg);
+-	master = ilog2(blame & IOMMU_INT_MASTER_MASK);
++	/* blame with no known bit (e.g. master 6/DI, outside INT_MASTER_MASK
++	 * in the BSP's INT_ENABLE): ilog2(0) is undefined - clamp to 0 */
++	blame &= IOMMU_INT_MASTER_MASK;
++	master = blame ? ilog2(blame) : 0;
+ 
+ 	/*
+ 	 * If the address is not in the page table, we can't get what
+@@ -1008,7 +1205,17 @@
+ 	iommu->domain = &sun50i_iommu_identity_domain;
+ 	platform_set_drvdata(pdev, iommu);
+ 	iommu->dev = &pdev->dev;
++	iommu->variant = device_get_match_data(&pdev->dev);
+ 
++	/*
++	 * SLAB_CACHE_DMA32 is MANDATORY even though the DTE fold covers
++	 * 32-40 bit physical addresses: the dev keeps its 32-bit DMA mask,
++	 * and a PT above 4G would silently bounce through SWIOTLB - with
++	 * the unmap using virt_to_phys() (a different handle from the map's), the
++	 * bounce slot is NEVER freed ("swiotlb buffer is full" after some
++	 * uptime on 4GB boards). With DMA32 map==phys always (the WARN_ON
++	 * in mk_pt checks it).
++	 */
+ 	iommu->pt_pool = kmem_cache_create(dev_name(&pdev->dev),
+ 					   PT_SIZE, PT_SIZE,
+ 					   SLAB_HWCACHE_ALIGN | SLAB_CACHE_DMA32,
+@@ -1028,14 +1235,14 @@
+ 		goto err_free_cache;
+ 	}
+ 
+-	iommu->clk = devm_clk_get(&pdev->dev, NULL);
++	iommu->clk = devm_clk_get_optional(&pdev->dev, NULL);
+ 	if (IS_ERR(iommu->clk)) {
+ 		dev_err(&pdev->dev, "Couldn't get our clock.\n");
+ 		ret = PTR_ERR(iommu->clk);
+ 		goto err_free_cache;
+ 	}
+ 
+-	iommu->reset = devm_reset_control_get(&pdev->dev, NULL);
++	iommu->reset = devm_reset_control_get_optional_exclusive(&pdev->dev, NULL);
+ 	if (IS_ERR(iommu->reset)) {
+ 		dev_err(&pdev->dev, "Couldn't get our reset line.\n");
+ 		ret = PTR_ERR(iommu->reset);
+@@ -1070,9 +1277,61 @@
+ 	return ret;
+ }
+ 
++static const struct sun50i_iommu_variant sun50i_h6_variant = {
++	.tlb_prefetch = IOMMU_TLB_PREFETCH_MASTER_ENABLE(0) |
++			IOMMU_TLB_PREFETCH_MASTER_ENABLE(1) |
++			IOMMU_TLB_PREFETCH_MASTER_ENABLE(2) |
++			IOMMU_TLB_PREFETCH_MASTER_ENABLE(3) |
++			IOMMU_TLB_PREFETCH_MASTER_ENABLE(4) |
++			IOMMU_TLB_PREFETCH_MASTER_ENABLE(5),
++	/* exact vanilla H6/H616 behaviour: 6 masters, everything translated */
++	.tlb_flush_micro = GENMASK(5, 0),
++	.bypass_val = 0,
++};
++
++/*
++ * The BSP recipe for the T527 v15 (iommu_v15_sun55iw3_data):
++ * tlb_prefetch = 0x30000 - master prefetch DISABLED ("disable
++ * preftech to test display rcq bug", and our pipeline uses RCQ) and only
++ * the "only prefetch valid pages" bits. Range invalidation (mode 1)
++ * like the vendor. If 4K suffers underruns without prefetch, revisit the
++ * variante minimyth2 (masters + only-valid), probada en H728.
++ */
++static const struct sun50i_iommu_variant sun55i_a523_variant = {
++	.tlb_prefetch = IOMMU_TLB_PREFETCH_ONLY_VALID,
++	/* v15 = 7 masters: sunxi_tlb_flush escribe 0x0003007f (bit 6 = DI) */
++	.tlb_flush_micro = GENMASK(6, 0),
++	/*
++	 * BSP DEFAULT_BYPASS_VALUE 0x7f with per-master opt-in: only the DE
++	 * (master 5, the only one with iommus= in the DTS) is translated. When porting
++	 * the VPU (VE0/VE1 bits 2-3) or DI (bit 6), clear its bit here as well as
++	 * adding iommus= to its node.
++	 */
++	.bypass_val = 0x7f & ~BIT(5),
++	.has_ivld_range = true,
++	.bsp_pte_perms = true,
++};
++
++/*
++ * H726 (sun50iw15, HY320F): "iommu-v14", same table format, permission bits
++ * and range invalidation as the A523 v15 (BSP PGTABLE_V1 covers v10-v15;
++ * without READABLE/WRITABLE the display reads zeros without a fault, seen
++ * 2026-11-10). Boot loader prefetch value 0x30000 = only-valid. The TV
++ * VE0/VE1 (masters 0/1) are translated; the display (master 2) stays in bypass.
++ */
++static const struct sun50i_iommu_variant sun50i_h726_variant = {
++	.tlb_prefetch = IOMMU_TLB_PREFETCH_ONLY_VALID,
++	.tlb_flush_micro = GENMASK(6, 0),
++	.bypass_val = 0x7f & ~(BIT(0) | BIT(1)),
++	.has_ivld_range = true,
++	.bsp_pte_perms = true,
++};
++
+ static const struct of_device_id sun50i_iommu_dt[] = {
+-	{ .compatible = "allwinner,sun50i-h6-iommu", },
+-	{ .compatible = "allwinner,sun50i-h616-iommu", },
++	{ .compatible = "allwinner,sun50i-h726-iommu", .data = &sun50i_h726_variant },
++	{ .compatible = "allwinner,sun50i-h6-iommu", .data = &sun50i_h6_variant },
++	{ .compatible = "allwinner,sun50i-h616-iommu", .data = &sun50i_h6_variant },
++	{ .compatible = "allwinner,sun55i-a523-iommu", .data = &sun55i_a523_variant },
+ 	{ /* sentinel */ },
+ };
+ MODULE_DEVICE_TABLE(of, sun50i_iommu_dt);

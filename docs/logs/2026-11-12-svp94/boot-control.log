@@ -1,0 +1,3 @@
+eMMC device: mmcblk0 read-only: 1
+boot-control CRC valid; slot tuples=(priority,tries,successful): [(14, 1, 1), (15, 0, 0)]
+Successful stock A remains the next-boot fallback

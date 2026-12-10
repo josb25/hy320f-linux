@@ -1,0 +1,33 @@
+import("//build/toolchain/gcc_toolchain.gni")
+
+gcc_toolchain("target") {
+  cc = "aarch64-linux-gnu-gcc"
+  cxx = "aarch64-linux-gnu-g++"
+  ld = cxx
+  ar = "aarch64-linux-gnu-ar"
+  readelf = "aarch64-linux-gnu-readelf"
+  nm = "aarch64-linux-gnu-nm"
+
+  toolchain_args = {
+    current_os = "linux"
+    current_cpu = "arm64"
+    is_clang = false
+  }
+}
+
+gcc_toolchain("native_target") {
+  cc = "gcc"
+  cxx = "g++"
+  ld = cxx
+  ar = "ar"
+  readelf = "readelf"
+  nm = "nm"
+
+  toolchain_args = {
+    is_starboard = false
+    is_native_target_build = true
+    current_os = "linux"
+    current_cpu = "x64"
+    is_clang = false
+  }
+}

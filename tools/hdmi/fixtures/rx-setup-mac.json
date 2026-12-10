@@ -1,0 +1,240 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "library_sha256": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39",
+  "register_helper_sha256": "83ffddab565dea2af36c1f3ad16a908b31c4941f5fbe356a8a32477cf29700e6",
+  "traces": [
+    {
+      "function": "hdmirx_drv_mac_init",
+      "address": 57640,
+      "arguments": [],
+      "seed": 0,
+      "operations": [
+        {
+          "bank": "link",
+          "offset": 26,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 201,
+          "mask": 31,
+          "value": 20
+        },
+        {
+          "bank": "link",
+          "offset": 784,
+          "mask": 96,
+          "value": 96
+        },
+        {
+          "bank": "link",
+          "offset": 391,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 390,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 35,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 100,
+          "mask": 255,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 101,
+          "mask": 255,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 259,
+          "mask": 8,
+          "value": 8
+        }
+      ],
+      "reads": [],
+      "native_register_helpers": true,
+      "native_io_reads": 7,
+      "native_writes": [
+        [
+          109314074,
+          0
+        ],
+        [
+          109314249,
+          20
+        ],
+        [
+          109314832,
+          96
+        ],
+        [
+          109314439,
+          0
+        ],
+        [
+          109314438,
+          0
+        ],
+        [
+          109314083,
+          0
+        ],
+        [
+          109314148,
+          2
+        ],
+        [
+          109314149,
+          2
+        ],
+        [
+          109314307,
+          8
+        ]
+      ],
+      "final_bytes": {
+        "0684001a": 0,
+        "06840023": 0,
+        "06840064": 2,
+        "06840065": 2,
+        "068400c9": 20,
+        "06840103": 8,
+        "06840186": 0,
+        "06840187": 0,
+        "06840310": 96
+      }
+    },
+    {
+      "function": "hdmirx_drv_mac_init",
+      "address": 57640,
+      "arguments": [],
+      "seed": 255,
+      "operations": [
+        {
+          "bank": "link",
+          "offset": 26,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 201,
+          "mask": 31,
+          "value": 20
+        },
+        {
+          "bank": "link",
+          "offset": 784,
+          "mask": 96,
+          "value": 96
+        },
+        {
+          "bank": "link",
+          "offset": 391,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 390,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 35,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 100,
+          "mask": 255,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 101,
+          "mask": 255,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 259,
+          "mask": 8,
+          "value": 8
+        }
+      ],
+      "reads": [],
+      "native_register_helpers": true,
+      "native_io_reads": 7,
+      "native_writes": [
+        [
+          109314074,
+          254
+        ],
+        [
+          109314249,
+          244
+        ],
+        [
+          109314832,
+          255
+        ],
+        [
+          109314439,
+          0
+        ],
+        [
+          109314438,
+          0
+        ],
+        [
+          109314083,
+          247
+        ],
+        [
+          109314148,
+          2
+        ],
+        [
+          109314149,
+          2
+        ],
+        [
+          109314307,
+          255
+        ]
+      ],
+      "final_bytes": {
+        "0684001a": 254,
+        "06840023": 247,
+        "06840064": 2,
+        "06840065": 2,
+        "068400c9": 244,
+        "06840103": 255,
+        "06840186": 0,
+        "06840187": 0,
+        "06840310": 255
+      }
+    }
+  ],
+  "limits": [
+    "clocks/reset/EQ/state machine/output ordering not supplied",
+    "native branch order under simulated I/O is not a validated hardware bring-up sequence"
+  ]
+}

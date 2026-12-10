@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-12",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "test_104_state": "DEFERRED BY USER; offline preparation only; no flash approval",
+  "hardware_changes": [],
+  "checks": {
+    "native_state_decisions": 192,
+    "native_stability_cases": 180,
+    "native_poll_checks": 9,
+    "host_sanitizers": "PASS",
+    "arm64_kernel_W1_object": "PASS",
+    "checkpatch_errors": 0,
+    "checkpatch_warnings": 0
+  },
+  "clock_result": "saved kernel has six VINCAP parents and mux bits 24..26; header has two parents and bit24 only; no clock code activated",
+  "sources_sha256": {
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-state.h": "d5eb098c47ac76b4620440038d823029a50f005d153165f639a1c639261d07dc",
+    "tools/hdmi/test-rx-state.c": "3bb0515c6d8b88c4567805061fbdc5838df5fcdf2b460a3a3852ecee8b7116ae",
+    "tools/hdmi/trace-rx-state.py": "bcb3a0b168b8622169fcf6bfa3f5e892878fade506eff101ca84236701268d14",
+    "tools/hdmi/check-rx-state-native.py": "82151a0c429e2cfe7df26f2532c7f1c8853bd1e50fd4fd7bb32c06df682992d6",
+    "tools/hdmi/audit-stock-rx-clocks.py": "3797faf9dff6a6865368971ec2eb6837eac0669603183eee01fc20ceded9b796",
+    "tools/hdmi/check-host.sh": "d92974305fec8415bff210de0369f638f05284ce941ce946fca166bb2700b3b3"
+  },
+  "remaining": [
+    "state-entry/IRQ/action implementations",
+    "clock/reset/APLL and firmware ownership",
+    "capture/display routing and buffer completion",
+    "physical HDMI and latency validation"
+  ]
+}

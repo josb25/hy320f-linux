@@ -1,0 +1,11 @@
+[Unit]
+Description=HY320F CPU frequency governor tuning under Panfrost
+After=local-fs.target hy320f-gpu.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-cpufreq
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,52 @@
+r-gpadc-gating             en=N cnt=0 rate=   24000000  reg 1dc gate/fields 00000001 00000000 00000000 feat 00000000
+r-gpadc                    en=Y cnt=1 rate=   24000000  reg 1d0 gate/fields 00000000 00000000 00000000 feat 00000000
+r-hdmi-cec-gating          en=Y cnt=0 rate=   24000000  reg 128 gate/fields 00100000 00000000 00000000 feat 00000000
+disp-bus                   en=Y cnt=3 rate=   24000000  reg dd8 gate/fields 00000001 00000000 00000000 feat 00000000
+tvcap-dtl                  en=Y cnt=1 rate=   24000000  reg db8 gate/fields 40000000 00000000 00000000 feat 00000000
+lvds-clk                   en=Y cnt=1 rate=   24000000  reg 000 gate/fields 00000000 00000000 00000000 feat 00000000
+panel                      en=Y cnt=1 rate=   24000000  reg db4 gate/fields 00000000 00000000 00000000 feat 00000000
+tvcap-bus                  en=Y cnt=3 rate=   24000000  reg d88 gate/fields 00000001 00000000 00000000 feat 00000000
+cap-300m                   en=N cnt=0 rate=   24000000  reg d80 gate/fields 40000000 00000000 00000000 feat 00000000
+hdmi-audio                 en=N cnt=0 rate=   24000000  reg d80 gate/fields 80000000 00000000 00000000 feat 00000000
+mcsi-bus                   en=Y cnt=1 rate=   24000000  reg d64 gate/fields 00000080 00000000 00000000 feat 00000000
+tvfe-axi-bus               en=Y cnt=2 rate=   24000000  reg d0c gate/fields 00000001 00000000 00000000 feat 00000000
+tvfe-axi                   en=Y cnt=2 rate=   24000000  reg d00 gate/fields 00000000 00000000 00000000 feat 00000000
+audio-codec-bus            en=Y cnt=1 rate=   24000000  reg a6c gate/fields 00000001 00000000 00000000 feat 00000000
+tvfe-mbus                  en=Y cnt=2 rate=   24000000  reg 804 gate/fields 00000008 00000000 00000000 feat 00000002
+ve-bus                     en=Y cnt=1 rate=   24000000  reg 69c gate/fields 00000001 00000000 00000000 feat 00000000
+tvfe-mbus-sw-cfg-bus       en=Y cnt=2 rate=   24000000  reg 5e0 gate/fields 00000002 00000000 00000000 feat 00000011
+tvcap-mbus-sw-cfg-bus      en=Y cnt=2 rate=   24000000  reg 5e0 gate/fields 00000004 00000000 00000000 feat 00000011
+tvdisp-mbus-sw-cfg-bus     en=Y cnt=3 rate=   24000000  reg 5e0 gate/fields 00000008 00000000 00000000 feat 00000011
+ve-mbus-sw-cfg-bus         en=Y cnt=1 rate=   24000000  reg 5e0 gate/fields 00000010 00000000 00000000 feat 00000011
+tvfe-ahb-sw-cfg-bus        en=Y cnt=2 rate=   24000000  reg 5c0 gate/fields 00000040 00000000 00000000 feat 00000201
+tvcap-ahb-sw-cfg-bus       en=Y cnt=2 rate=   24000000  reg 5c0 gate/fields 00000080 00000000 00000000 feat 00000201
+tvdisp-ahb-sw-cfg-bus      en=Y cnt=3 rate=   24000000  reg 5c0 gate/fields 00000100 00000000 00000000 feat 00000201
+ve-ahb-sw-cfg-bus          en=Y cnt=1 rate=   24000000  reg 5c0 gate/fields 00000200 00000000 00000000 feat 00000201
+pll-audio-4x               en=Y cnt=0 rate=  614400000  reg 001 gate/fields c26173b8 00000000 00000000 feat c1bdc790 | reg 000 gate/fields c17cd33c c2617454 00000000 feat c1bd2043 | reg 000 gate/fields c17cd2d0 c17ce07c 00000000 feat c1af94c5 | reg 000 gate/fields c17cd2d0 c17ce084 00000000 feat c1ad9319 | reg 000 gate/fields c17cd2d0 c17ce090 00000000 feat c1bfbe5d | reg 078 gate/fields 05622000 00000000 00000000 feat 00000000
+audio-codec-adc            en=N cnt=0 rate=  614400000  reg a64 gate/fields 00000000 00000000 00000000 feat 00000000
+audio-codec-dac            en=N cnt=0 rate=  614400000  reg a60 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video2                 en=Y cnt=2 rate= 2088000000  reg 068 gate/fields 4bd12e00 96342600 00000000 feat 00000000 | reg 000 gate/fields 00000000 00000000 00000001 feat c17cd630 | reg c00 gate/fields 00000000 00000000 00000001 feat c17cd2d0
+pll-video2-3x              en=Y cnt=1 rate=  696000000  reg 068 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video2-4x              en=Y cnt=0 rate= 1044000000  reg 52f515f gate/fields 378a62e9 bfd55286 f33c2248 feat 10164e8a | reg 068 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-adc-vco                en=Y cnt=2 rate= 1296000000  reg 060 gate/fields 4bd12e00 96342600 00000000 feat 00000000 | reg 004 gate/fields 00000000 00000000 00000001 feat c17cd630
+pll-adc                    en=Y cnt=1 rate= 1296000000  reg 004 gate/fields c17ce0a8 00000000 00000000 feat c1b0dc5e | reg 060 gate/fields 00000000 00000000 00000000 feat 00000000
+adc                        en=Y cnt=2 rate=   27000000  reg d10 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-ve-vco                 en=Y cnt=2 rate= 1728000000  reg 058 gate/fields 4bd12e00 96342600 00000000 feat 00000000 | reg 000 gate/fields 00000000 00000000 00000001 feat c17cd630
+pll-ve                     en=Y cnt=1 rate=  576000000  reg 001 gate/fields c2616ec0 00000000 00000000 feat c1bdc779 | reg 058 gate/fields 00000000 00000000 00000000 feat 00000000
+ve                         en=Y cnt=1 rate=  576000000  reg 690 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video1                 en=Y cnt=2 rate= 2376000000  reg 050 gate/fields 4bd12e00 96342600 00000000 feat 00000000 | reg 000 gate/fields 00000000 00000000 00000001 feat c17cd630 | reg c00 gate/fields 00000000 00000000 00000001 feat c17cd2d0
+pll-video1-3x              en=Y cnt=0 rate=  792000000  reg 050 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video1-4x              en=Y cnt=1 rate= 1188000000  reg 001 gate/fields c2617818 00000000 00000000 feat c1b9ed19 | reg 000 gate/fields c176e770 c2617838 00000000 feat c1ba90da | reg 000 gate/fields c17cd2d0 c17ce194 00000000 feat c1b3716e | reg 050 gate/fields 00000000 00000000 00000000 feat 00000000
+deint                      en=Y cnt=1 rate=  148500000  reg db0 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video0                 en=Y cnt=3 rate= 1296000000  reg 040 gate/fields 4bd12e00 96342600 00000000 feat 00000000 | reg 004 gate/fields 00000000 00000000 00000001 feat c17cd630 | reg c00 gate/fields 00000000 00000000 00000001 feat c17cd2d0
+pll-video0-1x              en=Y cnt=1 rate=  324000000  reg 040 gate/fields 00000000 00000000 00000000 feat 00000000
+pll-video0-4x              en=Y cnt=2 rate= 1296000000  reg 002 gate/fields c17ce0b8 00000000 00000000 feat c1ac4ee0 | reg 005 gate/fields c17ce108 00000000 00000000 feat c1b80353 | reg 040 gate/fields 00000000 00000000 00000000 feat 00000000
+tvfe1296m                  en=Y cnt=2 rate= 1296000000  reg d20 gate/fields 00000000 00000000 00000000 feat 00000000
+ksc                        en=Y cnt=1 rate=  480000000  reg dbc gate/fields 00000000 00000000 00000000 feat 00000000
+afbd                       en=Y cnt=2 rate=  400000000  reg dc0 gate/fields 00000000 00000000 00000000 feat 00000000
+audio-cpu                  en=N cnt=0 rate=  400000000  reg d48 gate/fields 00000000 00000000 00000000 feat 00000000
+vincap-dma                 en=Y cnt=2 rate=  400000000  reg d74 gate/fields 00000000 00000000 00000000 feat 00000000
+mcsi                       en=Y cnt=1 rate=  400000000  reg d4c gate/fields 00000000 00000000 00000000 feat 00000000
+svp-pclk-nr-meter          en=Y cnt=1 rate=  200000000  reg dcc gate/fields 00000000 00000000 00000000 feat 00000000
+svp-dtl                    en=Y cnt=3 rate=  200000000  reg db8 gate/fields 00000000 00000000 00000000 feat 00000000
+svp-pclk-deint             en=Y cnt=2 rate=  150000000  reg dc8 gate/fields 00000000 00000000 00000000 feat 00000000

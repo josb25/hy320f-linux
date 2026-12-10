@@ -1,0 +1,19 @@
+#!/bin/sh
+# Launch Google Cobalt 25.lts.60 Evergreen (official YouTube TV) natively on
+# Wayland (labwc) with Allwinner Cedrus v4l2-request hardware video decode.
+set -eu
+
+COBALT_DIR=/opt/cobalt-25
+export EGL_PLATFORM=wayland
+export LD_LIBRARY_PATH="/opt/hy320f-ffmpeg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+cd "$COBALT_DIR"
+exec "$COBALT_DIR/loader_app" \
+    --evergreen_lite \
+    --viewport=1920x1080 \
+    --image_cache_size_in_bytes=16777216 \
+    --encoded_image_cache_size_in_bytes=4194304 \
+    --remote_typeface_cache_size_in_bytes=4194304 \
+    --skia_cache_size_in_bytes=8388608 \
+    --url="https://www.youtube.com/tv" \
+    "$@"

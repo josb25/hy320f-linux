@@ -1,0 +1,40 @@
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf63.1.102
+#tb 0: 1/24
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 1920x1080
+#sar 0: 0/1
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,        1,  3110400, 5151683e619eea59f6a02858481a32ef
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/home/tv/hdr-gpu-reference-114/hevc-hdr10-reference.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf61.7.103
+  Duration: 00:00:08.00, start: 0.000000, bitrate: 227 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main 10) (hvc1 / 0x31637668), yuv420p10le(tv, bt2020nc/bt2020/smpte2084, progressive), 1920x1080, 221 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc61.19.101 libx265
+Stream mapping:
+  Stream #0:0 -> #0:0 (hevc (native) -> rawvideo (native))
+[AVHWFramesContext @ 0xffff8c030430] Using V4L2 media driver cedrus (6.18.62) for S265
+Output #0, framemd5, to 'pipe:1':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf63.1.102
+  Stream #0:0(und): Video: rawvideo (NV12 / 0x3231564E), nv12(tv, bt2020nc/bt2020/smpte2084, progressive), 1920x1080, q=2-31, 597196 kb/s, 24 fps, 24 tbn (default)
+    Metadata:
+      encoder         : Lavc63.1.102 rawvideo
+      handler_name    : VideoHandler
+    Side data:
+      Mastering display metadata: has_primaries:1 has_luminance:1 r(0.6800,0.3200) g(0.2650,0.6900) b(0.1500 0.0600) wp(0.3127, 0.3290) min_luminance=0.000100, max_luminance=1000.000000
+      Content light level metadata: MaxCLL=1000, MaxFALL=400
+[out#0/framemd5 @ 0xaaab00de0eb0] video:3038KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=    1 fps=0.0 q=-0.0 Lsize=       0KiB time=00:00:00.04 bitrate=  56.8kbits/s speed=0.287x elapsed=0:00:00.14    

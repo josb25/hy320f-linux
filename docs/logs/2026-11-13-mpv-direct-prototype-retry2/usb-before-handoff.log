@@ -1,0 +1,6 @@
+
+~ # uname -a; cat /proc/uptime; cat /sys/class/udc/*/state
+Linux (none) 6.18.62 #114 SMP PREEMPT Fri Nov 13 11:02:30 CET 2026 aarch64 GNU/Linux
+142.57 562.38
+configured
+~ # [6n

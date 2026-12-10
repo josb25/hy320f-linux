@@ -1,0 +1,6 @@
+Read-only inspection after the native DRM NV12 test, 2026-11-11.
+Boot-control magic and CRC valid.
+slot a priority=14 tries=1 successful=1
+slot b priority=15 tries=0 successful=0
+eMMC mmcblk1 is read-only under this kernel.
+One-shot B is consumed; next boot falls back to successful stock slot A.

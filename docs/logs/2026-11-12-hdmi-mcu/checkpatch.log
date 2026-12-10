@@ -1,0 +1,18 @@
+----------------------------------------------------------
+kernel/drivers/media/platform/sunxi/hdmirx/h726-hdmi-mcu.c
+----------------------------------------------------------
+total: 0 errors, 0 warnings, 467 lines checked
+
+kernel/drivers/media/platform/sunxi/hdmirx/h726-hdmi-mcu.c has no obvious style problems and is ready for submission.
+-----------------------------------------------------
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rpm.h
+-----------------------------------------------------
+total: 0 errors, 0 warnings, 141 lines checked
+
+kernel/drivers/media/platform/sunxi/hdmirx/h726-rpm.h has no obvious style problems and is ready for submission.
+-----------------------------------------
+kernel/include/uapi/linux/h726-hdmi-mcu.h
+-----------------------------------------
+total: 0 errors, 0 warnings, 35 lines checked
+
+kernel/include/uapi/linux/h726-hdmi-mcu.h has no obvious style problems and is ready for submission.

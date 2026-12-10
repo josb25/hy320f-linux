@@ -1,0 +1,6 @@
+[Unit]
+Description=HY320F: Linux came up, keep slot b bootable (tools/hy320f-bootslot)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-bootslot linux-ok

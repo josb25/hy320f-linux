@@ -1,0 +1,80 @@
+--- a/include/dt-bindings/clock/sun55i-a523-r-ccu.h
++++ b/include/dt-bindings/clock/sun55i-a523-r-ccu.h
+@@ -31,5 +31,8 @@
+ #define CLK_BUS_R_DMA		24
+ #define CLK_BUS_R_RTC		25
+ #define CLK_BUS_R_CPUCFG	26
++#define CLK_R_GPADC		27
++#define CLK_BUS_R_GPADC		28
++#define CLK_BUS_R_THS		29
+ 
+ #endif /* _DT_BINDINGS_CLK_SUN55I_A523_R_CCU_H_ */
+--- a/include/dt-bindings/reset/sun55i-a523-r-ccu.h
++++ b/include/dt-bindings/reset/sun55i-a523-r-ccu.h
+@@ -22,5 +22,7 @@
+ #define RST_BUS_R_RTC		13
+ #define RST_BUS_R_CPUCFG	14
+ #define RST_BUS_R_PPU0		15
++#define RST_BUS_R_GPADC		16
++#define RST_BUS_R_THS		17
+ 
+ #endif /* _DT_BINDINGS_RST_SUN55I_A523_R_CCU_H_ */
+--- a/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.h
++++ b/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.h
+@@ -8,6 +8,6 @@
+ #include <dt-bindings/clock/sun55i-a523-r-ccu.h>
+ #include <dt-bindings/reset/sun55i-a523-r-ccu.h>
+ 
+-#define CLK_NUMBER	(CLK_BUS_R_CPUCFG + 1)
++#define CLK_NUMBER	(CLK_BUS_R_THS + 1)
+ 
+ #endif /* _CCU_SUN55I_A523_R_H */
+--- a/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.c
++++ b/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.c
+@@ -129,6 +129,17 @@
+ static SUNXI_CCU_GATE_HW(bus_r_ir_rx_clk, "bus-r-ir-rx",
+ 			 &r_apb0_clk.common.hw, 0x1cc, BIT(0), 0);
+ 
++/* H726 (sun50iw15p1) PRCM GPADC and THS clocks/resets */
++static const struct clk_parent_data r_gpadc_parents[] = {
++	{ .fw_name = "hosc" },
++};
++static SUNXI_CCU_GATE_DATA(r_gpadc_clk, "r-gpadc",
++			   r_gpadc_parents, 0x1d0, BIT(31), 0);
++static SUNXI_CCU_GATE_HW(bus_r_gpadc_clk, "bus-r-gpadc",
++			 &r_apb0_clk.common.hw, 0x1dc, BIT(0), 0);
++static SUNXI_CCU_GATE_HW(bus_r_ths_clk, "bus-r-ths",
++			 &r_apb0_clk.common.hw, 0x1ec, BIT(0), 0);
++
+ static SUNXI_CCU_GATE_HW(bus_r_dma_clk, "bus-r-dma",
+ 			 &r_apb0_clk.common.hw, 0x1dc, BIT(0), CLK_IS_CRITICAL);
+ static SUNXI_CCU_GATE_HW(bus_r_rtc_clk, "bus-r-rtc",
+@@ -163,6 +171,9 @@
+ 	&bus_r_dma_clk.common,
+ 	&bus_r_rtc_clk.common,
+ 	&bus_r_cpucfg_clk.common,
++	&r_gpadc_clk.common,
++	&bus_r_gpadc_clk.common,
++	&bus_r_ths_clk.common,
+ };
+ 
+ static struct clk_hw_onecell_data sun55i_a523_r_hw_clks = {
+@@ -194,6 +205,9 @@
+ 		[CLK_BUS_R_DMA]		= &bus_r_dma_clk.common.hw,
+ 		[CLK_BUS_R_RTC]		= &bus_r_rtc_clk.common.hw,
+ 		[CLK_BUS_R_CPUCFG]	= &bus_r_cpucfg_clk.common.hw,
++		[CLK_R_GPADC]		= &r_gpadc_clk.common.hw,
++		[CLK_BUS_R_GPADC]	= &bus_r_gpadc_clk.common.hw,
++		[CLK_BUS_R_THS]		= &bus_r_ths_clk.common.hw,
+ 	},
+ };
+ 
+@@ -214,6 +228,8 @@
+ 	[RST_BUS_R_RTC]		= { 0x20c, BIT(16) },
+ 	[RST_BUS_R_CPUCFG]	= { 0x22c, BIT(16) },
+ 	[RST_BUS_R_PPU0]	= { 0x1ac, BIT(16) },
++	[RST_BUS_R_GPADC]	= { 0x1dc, BIT(16) },
++	[RST_BUS_R_THS]		= { 0x1ec, BIT(16) },
+ };
+ 
+ static const struct sunxi_ccu_desc sun55i_a523_r_ccu_desc = {

@@ -1,0 +1,17 @@
+{
+  "result": "PASS",
+  "offline_only": true,
+  "float_abi_cases": 10,
+  "double_pow_abi": true,
+  "strict_unknown_import_rejected": true,
+  "outside_register_aperture_rejected": true,
+  "sha256": {
+    "emu.py": "9f9df80cb564e2f702034eb65af8d50145647e9799ef0519c8f7c378b0292de2",
+    "elf-relocs.py": "fa59fb23bcf6a6f46f3b0e1f099c38b74fb9ed20f1b4cebdb0305f0c8cd7f6e2",
+    "check-native-math.py": "1b786aacb333f2a5953bf09e3b6c79cfd19433d463fc4493232d18013e53e693"
+  },
+  "limits": [
+    "host glibc libm substitutes imports; no bit-identical Android Bionic libm claim",
+    "does not validate a tone curve or projector output"
+  ]
+}

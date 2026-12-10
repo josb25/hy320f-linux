@@ -1,0 +1,104 @@
+{
+  "pass": true,
+  "renderer": "Mali-G31 MC1 (Panfrost)",
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "decode": "v4l2request",
+  "player_sha256": "ee6bfb186aab3655bf964cfd1065eae5bc1a2732818337c3c7b01d32169d55bb",
+  "fixture_sha256": "90fa9d40337567b2cb404dbf0242b90e6312c9e363e4a128f60e6eba2c0676f4",
+  "pattern": "color",
+  "analytic_bar_centers": [
+    [
+      254,
+      255,
+      254
+    ],
+    [
+      255,
+      247,
+      0
+    ],
+    [
+      0,
+      247,
+      241
+    ],
+    [
+      0,
+      245,
+      138
+    ],
+    [
+      255,
+      0,
+      220
+    ],
+    [
+      255,
+      0,
+      70
+    ],
+    [
+      0,
+      51,
+      191
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "software_analytic_bar_centers": [
+    [
+      255,
+      255,
+      255
+    ],
+    [
+      255,
+      248,
+      0
+    ],
+    [
+      0,
+      248,
+      242
+    ],
+    [
+      0,
+      246,
+      139
+    ],
+    [
+      255,
+      0,
+      221
+    ],
+    [
+      255,
+      0,
+      70
+    ],
+    [
+      0,
+      51,
+      193
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "pattern_order_pass": true,
+  "absolute_channel_difference_counts": {
+    "0": 6160609,
+    "1": 60191
+  },
+  "max_8bit_channel_difference": 1,
+  "analytic_rgb_sha256": "272c7ffd01bd9d194e465f49ee2c36d90a2a522958cd3c735d5723bbfd658ff5",
+  "lut_rgb_sha256": "04fc8db3f06a474a68522851c760b6e3c8ed24d1afa9cc529cf2972f881aff8d"
+}

@@ -1,0 +1,9 @@
+mode=prepare (no scanout changes) path=CPU NV12 staging max_frames=100; hardware decode required
+[AVHWFramesContext @ 0xaaaae8f77c00] Using V4L2 media driver cedrus (6.18.62) for S265
+first staged visible NV12 md5=d3e46f0336c0e499f5502d7a46ffebe5
+hardware frame: 1920x1080 DRM PRIME, object bytes=3133440, pitch=1920, UV offset=2088960
+frames=25 elapsed=0.656 s
+frames=50 elapsed=1.312 s
+frames=75 elapsed=1.969 s
+frames=100 elapsed=2.622 s
+frames=100 wall=2.805 s cpu=2.672 s sample_hash=f69e7593a3fed8ae result=0

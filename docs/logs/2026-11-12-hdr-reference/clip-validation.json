@@ -1,0 +1,27 @@
+{
+  "result": "PASS",
+  "offline_only": true,
+  "displayed_on_projector": false,
+  "fixture": {
+    "codec_name": "hevc",
+    "profile": "Main 10",
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p10le",
+    "color_space": "bt2020nc",
+    "color_transfer": "smpte2084",
+    "color_primaries": "bt2020",
+    "color_range": "tv"
+  },
+  "mastering_max_nits": 1000,
+  "mastering_min_nits": "1/10000",
+  "max_cll": 1000,
+  "max_fall": 400,
+  "software_decode_bit_exact": true,
+  "sha256": {
+    "hevc-hdr10-reference.mp4": "ca87b2bd88e8748098e6d04d97b7de2d68466abc2b6cb8ab2183a7bbfe905a0f",
+    "patterns/pq-gray10.yuv": "6cdd40c5e79b38004a5f30b80629846f80c438c22c8209e9fd391914e43d5d72",
+    "decoded-first.yuv": "6cdd40c5e79b38004a5f30b80629846f80c438c22c8209e9fd391914e43d5d72",
+    "clip-probe.json": "39783da544d1b53459873f87aafcc8ceed754ebddfead8e0ba26a859b076bb53"
+  }
+}

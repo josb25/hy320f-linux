@@ -1,0 +1,9 @@
+CRTC 39, 1920x1080
+plane 33, type 1, fb 42, NV12 no
+plane 35, type 0, fb 0, NV12 yes
+TEST_ONLY: valid NV12 accepted; scaling and blending rejected
+bars (5 s)
+white (2 s)
+black (2 s)
+bars (8 s)
+Original UI plane restored

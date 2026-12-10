@@ -1,0 +1,11 @@
+[Unit]
+Description=HY320F remote: every IR frame is a key press (tools/hy320f-irkeys)
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/usr/local/sbin/hy320f-irkeys
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

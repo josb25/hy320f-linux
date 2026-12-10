@@ -1,0 +1,4 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.rusttv
+Interfaces=org.freedesktop.impl.portal.RemoteDesktop
+UseIn=labwc

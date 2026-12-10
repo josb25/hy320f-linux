@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-12",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "sources_sha256": {
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-setup.h": "9b7b3defaf7127184bd7812167caa3cfe59585c9a42f03e55baa934f6e5b5bb3",
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-setup-data.h": "c64e0e350bd7788177fe6935a3a3afbbe11132601fe795cd026d4a7f19463daa",
+    "tools/hdmi/trace-rx-init.py": "3af592a514d603bb658013e7c498a9020cb033373fa311ad9ce81440c574ab57",
+    "tools/hdmi/check-rx-native.py": "b83bcd85f939fa793969e9e16bfc69485a23fb89cb60d6cba3c55714f0f8205f",
+    "tools/hdmi/gen-rx-setup.py": "61dab17937b99f4fa8d085c31a83399a0baf73f3c85c0334d122b2138f0c6ac8",
+    "tools/hdmi/test-rx-setup.c": "098c6b07652ab87b810236c3bd80a8f1514ea69a9701da73b168b1ff74964277",
+    "tools/hdmi/check-host.sh": "7af845535fd5fa7d6f8ccdf4961b15394e371b43d3cc84005df039cf995efa98",
+    "tools/hdmi/fixtures/rx-setup-mac.json": "b330b0557765483c97eee276d2e3199c3d93f84ae3dfd42c3e020c7fa36bc0fc",
+    "tools/hdmi/fixtures/rx-setup-phy.json": "0198f1d87dd6f84cf317b7454a4c571cf86ca85b71be78ed295bf30c48e22a62"
+  },
+  "hardware_changes": [],
+  "test_104": "deferred by user",
+  "result": "112 native/C comparisons, sanitized host tests, ARM64 kernel W=1 object build and checkpatch passed"
+}

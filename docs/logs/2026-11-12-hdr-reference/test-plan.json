@@ -1,0 +1,105 @@
+{
+  "purpose": "Experimental fixed HDR10 reference, local Main10 decode and bounded scanout",
+  "state": "DEFERRED BY USER; files prepared only; no flashing approval",
+  "writes": {
+    "boot_b": "boot-hy320f-arm64.img",
+    "vendor_boot_b": "vendor_boot-hy320f-arm64.img",
+    "init_boot_b": "init_boot-hy320f-arm64.img",
+    "misc": "misc-one-shot.bin"
+  },
+  "prechecks": {
+    "is-userspace": "yes",
+    "product": "adt3",
+    "current-slot": "a",
+    "snapshot-update-status": "none"
+  },
+  "kernel_version": "Linux version 6.18.62 (root@R5-5500) (aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #107 SMP PREEMPT Thu Nov 12 17:03:23 CET 2026",
+  "restore_misc": "/mnt/c/Tech/hy320f-mainline/work/misc/misc4k.bin",
+  "fallback": "one boot of B; successful stock A remains next-boot fallback",
+  "images": {
+    "boot-hy320f-arm64.img": {
+      "bytes": 30568448,
+      "sha256": "e4fbc48f4278c44a103e31e3b35bbfff91dbc8c3025a246e1b3f667da01c5b82"
+    },
+    "vendor_boot-hy320f-arm64.img": {
+      "bytes": 20480,
+      "sha256": "242d95acb075e9e39a8d9594d5a262cb9528f32e0f1e11f236239b3df954267d"
+    },
+    "init_boot-hy320f-arm64.img": {
+      "bytes": 8192,
+      "sha256": "2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67"
+    },
+    "misc-one-shot.bin": {
+      "bytes": 4096,
+      "sha256": "45c9ca5e35520e80546a7a383c3de21c68b6658f9eaf73eec4128f4781a07ebc"
+    },
+    "Image": {
+      "bytes": 30562312,
+      "sha256": "be29fddfd80e17ae2abac32b9695bd8e865293343a387e6c31fd426349cccf40"
+    },
+    "sun50i-h726-hy320f.dtb": {
+      "bytes": 10394,
+      "sha256": "7b74808ca0cc2938e96eec82f836f7c1845af246bacf4f6bf799b2e3a70c6063"
+    },
+    "config": {
+      "bytes": 164445,
+      "sha256": "68e5ee699d52631b09e20e98f734c2fc9634185a103efddc581f01a1b997dafb"
+    },
+    "nv12-plane": {
+      "bytes": 72896,
+      "sha256": "5400fa7f057e5114899aee8f910368b4fa2c086ddce962f6123867a7231255bb"
+    },
+    "nv12-hdr-pattern": {
+      "bytes": 73168,
+      "sha256": "5d487685bfba626bda4e1ee2e17300bea9c5c33a3bd39870dd7e2bc5a3e9fc37"
+    },
+    "svp-video": {
+      "bytes": 75440,
+      "sha256": "7a9959bb3774d31ee1fdea239cc0b6aac0f7391200ad3cd5776db57b5695e107"
+    },
+    "drm-decode-probe": {
+      "bytes": 72512,
+      "sha256": "7d2869ce513f790a7c817020ba20f7ababe819081a4a9ead72e2687749dc1054"
+    },
+    "run-kms.py": {
+      "bytes": 3286,
+      "sha256": "194c47358897024ef01208d70257f52b102dcba293d28a1d29bfaa1ce15d8055"
+    },
+    "hevc-hdr10-reference.mp4": {
+      "bytes": 227664,
+      "sha256": "ca87b2bd88e8748098e6d04d97b7de2d68466abc2b6cb8ab2183a7bbfe905a0f"
+    },
+    "clip-validation.json": {
+      "bytes": 886,
+      "sha256": "44dd1e4837dcc52debf69c0dbb5d60aad3e9bac8d215a2141c1f28a5b44a661e"
+    },
+    "gpu-reference.py": {
+      "bytes": 3035,
+      "sha256": "60a6e67699063af189630ec7cb12aaecc45976af0ac27986373cf2c1c403f836"
+    }
+  },
+  "tests": [
+    "After a separately approved boot, install tools in /root/hdr-test and verify hashes",
+    "Offscreen Main10 metadata/decode/format check with --prepare --copy and --hdr-reference",
+    "Supervised PQ grayscale/colour pattern; confirm highlights, colour and UI/VT restoration",
+    "Only after preparation passes: local HDR fixture --play --copy, bounded 100 frames",
+    "Direct path only for validated linear NV12; P010 requires explicit copy reduction",
+    "Save logs and return to stock A before normal use"
+  ],
+  "limits": [
+    "Not yet tested on the projector; no calibration or correctness claim",
+    "Captured scene curve for nominal 1000-nit HDR10 only; no adaptive metadata mapping",
+    "P010 staging discards two bits; does not establish 10-bit display support",
+    "SDR video disabled in this experimental boot; normal RGB UI is restored between tests",
+    "Existing 40 ms hold remains; no actual frame completion or low-latency claim",
+    "HDMI observer and MCU nodes disabled; this bundle does not initialize HDMI",
+    "No Kodi/Jellyfin integration, no HDR10+/HLG/Dolby Vision support"
+  ],
+  "source_sha256": {
+    "kernel/drivers/gpu/drm/tiny/h726-svp-hdr-reference.h": "42a835d2e1f0539646183db35b212eedf63868434d9dfd7a9de5bf9f90821cdb",
+    "kernel/drivers/gpu/drm/tiny/h726-hdr-hist.h": "7d6fa35a86867ee40feaee1e531d3d847ff0dd68ced71b25c02f2ac439d0016e",
+    "tools/hdr/gen-reference.py": "a7eabb0dd88fb2ab843cf93d2798bcc7cf231cf96d5675c7dfc1d4b009d27e29",
+    "tools/hdr/hdr-reference.h": "40551d350450ceaa9b8996022dd2042c7ab12fe6e61989e88234997950d31094",
+    "tools/hdr/p010-stage.h": "d8147903a8574853ffe401f14872aa8d71b9139d5de786df150ce6b8264b137b"
+  }
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=HY320F: HDMI input receiver and route to the panel (tools/hdmi/hdmid.py)
+# Needs the stock register snapshots (private, not in the image's Git):
+# REF/hdmi-locked, hdmi-locked2, hdmi-nosignal.
+ConditionPathExists=/var/lib/hy320f/hdmi-ref/hdmi-locked
+
+[Service]
+Environment=REF=/var/lib/hy320f/hdmi-ref
+ExecStart=/usr/bin/python3 -u /usr/local/lib/hy320f-hdmi/hdmid.py
+# A bring-up that failed (an unclocked TV block) is not retried in a loop:
+# the receiver's registers may hang the SoC.
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

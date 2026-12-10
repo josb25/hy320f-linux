@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HDMI
+Comment=The HDMI input
+Comment[de]=Der HDMI-Eingang
+Exec=/usr/local/bin/hy320f-hdmi show
+Icon=video-display
+StartupWMClass=hy320f-hdmi
+# Opened from the launcher's top-right menu (device.d input), no tile.
+NoDisplay=true
+Categories=AudioVideo;Video;

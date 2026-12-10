@@ -1,0 +1,32 @@
+HY320F: never enable Ethernet flow control on the AX88179(A).
+
+diff -ru a/drivers/net/usb/ax88179_178a.c b/drivers/net/usb/ax88179_178a.c
+--- a/drivers/net/usb/ax88179_178a.c	2026-11-10 18:26:21.277432010 +0100
++++ b/drivers/net/usb/ax88179_178a.c	2026-11-10 18:26:21.469266397 +0100
+@@ -1535,8 +1535,12 @@
+ 			return 0;
+ 	}
+ 
+-	mode = AX_MEDIUM_RECEIVE_EN | AX_MEDIUM_TXFLOW_CTRLEN |
+-	       AX_MEDIUM_RXFLOW_CTRLEN;
++	/*
++	 * HY320F: no Ethernet flow control. A hung host leaves the RX FIFO
++	 * full and the adapter then sends PAUSE frames without end, which
++	 * stalled the TX queue of the router port it was plugged into.
++	 */
++	mode = AX_MEDIUM_RECEIVE_EN;
+ 
+ 	ax88179_read_cmd(dev, AX_ACCESS_MAC, PHYSICAL_LINK_STATUS,
+ 			 1, 1, &link_sts);
+@@ -1650,9 +1654,8 @@
+ 	ax88179_write_cmd(dev, AX_ACCESS_MAC, AX_MONITOR_MOD, 1, 1, tmp);
+ 
+ 	/* Configure default medium type => giga */
+-	*tmp16 = AX_MEDIUM_RECEIVE_EN | AX_MEDIUM_TXFLOW_CTRLEN |
+-		 AX_MEDIUM_RXFLOW_CTRLEN | AX_MEDIUM_FULL_DUPLEX |
+-		 AX_MEDIUM_GIGAMODE;
++	*tmp16 = AX_MEDIUM_RECEIVE_EN | AX_MEDIUM_FULL_DUPLEX |
++		 AX_MEDIUM_GIGAMODE;	/* HY320F: no flow control */
+ 	ax88179_write_cmd(dev, AX_ACCESS_MAC, AX_MEDIUM_STATUS_MODE,
+ 			  2, 2, tmp16);
+ 

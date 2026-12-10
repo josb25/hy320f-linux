@@ -1,0 +1,32 @@
+[Unit]
+Description=HY320F TV graphical session (labwc + RustTV)
+After=systemd-user-sessions.service dbus.service hy320f-keystone.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=tv
+Group=tv
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_CURRENT_DESKTOP=wlroots
+# No login shell runs /etc/profile.d/flatpak.sh here, and systemd's generator
+# only adds the system installation: without tv's own Flatpak exports the
+# launcher shows no cards for user-installed Flatpaks (the store installs there).
+Environment=XDG_DATA_DIRS=/home/tv/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share
+# pam_systemd gives a seat session ambient CAP_WAKE_ALARM; bubblewrap refuses to
+# run with it, so every Flatpak started from the launcher would hang.
+ExecStart=/usr/bin/setpriv --ambient-caps=-all --inh-caps=-all /usr/bin/labwc
+Restart=always
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

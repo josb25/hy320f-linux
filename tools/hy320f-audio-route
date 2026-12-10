@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+"""Pick the H726 codec's DAC source at boot.
+
+With the MSP playback PCM (card H726MSP, device 0) every sound goes through the
+DSP, which mixes app audio with HDMI-in and sends the result to the codec's
+I2S input: the DAC takes "I2S". Without it (no DSP firmware, or a device tree
+without the audio bridge) apps play into the codec's own FIFO: "APB".
+
+No alsa-utils in the image, so the control is written with the ALSA ioctl
+(aarch64 struct layouts, as in tools/hdmi/hdmid.py).
+"""
+import fcntl
+import os
+import struct
+import sys
+import time
+
+CODEC = "/proc/asound/Codec"
+MSP_CARD = "/proc/asound/H726MSP"
+FIRMWARE = "/lib/firmware/h726/msp-patch.bin"
+SNDRV_CTL_IOCTL_ELEM_WRITE = 0xC4C85513  # _IOWR('U', 0x13, 1224 bytes)
+
+
+def wait_for(path, seconds):
+    end = time.monotonic() + seconds
+    while not os.path.exists(path):
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def card_index(link):
+    return int(os.path.basename(os.readlink(link)).removeprefix("card"))
+
+
+def bridge_pcm_present():
+    """The MSP card's playback PCM (no verbose procfs: look for its node)."""
+    try:
+        return os.path.exists("/dev/snd/pcmC%dD0p" % card_index(MSP_CARD))
+    except OSError:
+        return False
+
+
+def wait_bridge(seconds):
+    end = time.monotonic() + seconds
+    while not bridge_pcm_present():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def set_dac_source(card, use_i2s):
+    buf = bytearray(1224)
+    # struct snd_ctl_elem_id: numid 0, iface MIXER (2), device 0, subdevice 0
+    struct.pack_into("<IIII", buf, 0, 0, 2, 0, 0)
+    name = b"DAC Source"
+    buf[16:16 + len(name)] = name
+    # value.enumerated.item[0]: 0 = APB, 1 = I2S
+    struct.pack_into("<I", buf, 72, 1 if use_i2s else 0)
+    fd = os.open("/dev/snd/controlC%d" % card, os.O_RDWR)
+    try:
+        fcntl.ioctl(fd, SNDRV_CTL_IOCTL_ELEM_WRITE, buf)
+    finally:
+        os.close(fd)
+
+
+def main():
+    if not wait_for(CODEC, 20):
+        print("no codec card", file=sys.stderr)
+        return 1
+    card = card_index(CODEC)
+    # The DSP needs its firmware; with it, give the module time to load it.
+    use_i2s = os.path.exists(FIRMWARE) and wait_bridge(20)
+    set_dac_source(card, use_i2s)
+    print("DAC Source:", "I2S (MSP DSP)" if use_i2s else "APB (codec FIFO)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,13 @@
+[Unit]
+Description=HY320F: finish the install from the stick (tools/hy320f-stick-firstboot)
+ConditionPathIsDirectory=/media/stick/update
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-stick-firstboot
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

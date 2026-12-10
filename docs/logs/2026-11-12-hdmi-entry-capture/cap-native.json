@@ -1,0 +1,30 @@
+{
+  "result": "PASS",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "address_cases": 54,
+  "command_cases": 160,
+  "case_results_sha256": "31badfa212c6eda9ed25e96d40268c420cc2e98ad424a1ff8a8b19e3ebc899ae",
+  "sha256": {
+    "test-cap-plan.c": "36e982d684f70b2261d708549d20fc5376ac24d652efb141eafcfb131ea0adee",
+    "h726-cap-plan.h": "da027a056c0dd775dd959cb71706fea06650d7c15d2f4c349135263eb2fcbcec",
+    "check-cap-native.py": "113e570abb7dddf01ac0a3aab665527e8d095ee682e49b2fdac4b2db1b76e27d",
+    "emu.py": "9f9df80cb564e2f702034eb65af8d50145647e9799ef0519c8f7c378b0292de2",
+    "elf-relocs.py": "fa59fb23bcf6a6f46f3b0e1f099c38b74fb9ed20f1b4cebdb0305f0c8cd7f6e2",
+    "lib_dp_ma.so": "834e1faeb79a6da0fc7afabcaaad86ae11b1e5d9737f7ffacce35b2385cea679"
+  },
+  "api_evidence": {
+    "get_fb_vtable": {
+      "slot": "0xf0ec",
+      "function": "0x4ab1",
+      "kind": "memory-agent index"
+    },
+    "agent_3_constructor": "0x56a0 MaCapW stored at MaMgr+0xddc",
+    "return_fb": "0x4f0c returns constant success; no pin/refcount/frame retirement"
+  },
+  "limits": [
+    "masked field/order agreement only, no DMA start or hardware I/O",
+    "pitch, format, size, IOMMU and completion contracts remain unverified",
+    "native circular ring is not a V4L2 ownership/fencing protocol"
+  ]
+}

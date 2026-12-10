@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-12",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "hardware_changes": [],
+  "test_104_state": "DEFERRED BY USER; offline preparation only; no flash approval",
+  "checks": {
+    "native_control_cases": 80,
+    "native_irq_cases": 856,
+    "setup_regression": 112,
+    "state_regression": 192,
+    "stability_regression": 180,
+    "polling_checks": 9,
+    "callback_error_steps": 22,
+    "host_sanitizers": "PASS",
+    "arm64_kernel_W1_object": "PASS",
+    "checkpatch_errors": 0,
+    "checkpatch_warnings": 0
+  },
+  "sources_sha256": {
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls.h": "ac78cc58536a072f6543a3a38e2c0e55ef39ab2ed978265eaaf2fc14bb1c8453",
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-controls-data.h": "d9423930b7a296829b6d96b95d2a7e2fce9025fd85a4676589cf2b8618ccd192",
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-rx-irq.h": "512ff9d5a0f17e14ba23a50eb9e04ab75d07c8a21f8459264b42d7cacdce75a4",
+    "tools/hdmi/trace-rx-init.py": "69efb7ed0910e60935e0c8439f1f53fe93cd16ae068a3076e6d2b06a7530ba68",
+    "tools/hdmi/collect-rx-controls.py": "ba00c61d4cdd1ea1c174eb3cd4e44657f60b4cf1c9c4730e248941c1f0a66285",
+    "tools/hdmi/gen-rx-controls.py": "f8b414b6477ae4b0a3530edd93466a4ca300b74143c954f0c94ddbab6d697a0f",
+    "tools/hdmi/check-rx-controls-native.py": "ede5197e03c4c449ce1803ce656e94d28150ae0d73d435954b9a7673d36fdcab",
+    "tools/hdmi/check-rx-irq-native.py": "ec5c05b0bbdbe25cab54b762a3b7275c36f2b7404282ffc6b9c3aaac372481a0",
+    "tools/hdmi/test-rx-controls.c": "19caee4eb7acde00414bd2923e3d055e107d26ddb9b951b557aa5b1723bb2c77",
+    "tools/hdmi/test-rx-irq.c": "7f55cf89374007ffa07844c635bd55c7ace568563d7d38203b291ff56582e1b5",
+    "tools/hdmi/check-host.sh": "fb1d4a06e33e9f581436d11b8f224f553a53c546cf6978be8adc37d0534e4d1a",
+    "tools/hdmi/fixtures/rx-controls.json": "7a6f93b39631166f59e16747220da04a2fac3622f69f34e6fa0c47e001c19fd5"
+  },
+  "capture_api_lead": {
+    "wrapper": "libvideo.so:0x854c",
+    "hal": "lib_dp_hal.so:0x94ec",
+    "result": "application message dispatch and framebuffer translation; no verified stream/DMA completion contract"
+  },
+  "hdr_status": "Mainline tone mapping remains unintegrated; current emulator mismatch documented; live captures are reference",
+  "remaining": [
+    "shared clock/reset/IRQ/APLL ownership",
+    "complete state-entry/firmware coordination",
+    "live pixel routing and buffer-completion events",
+    "hardware HDMI/HDR validation"
+  ]
+}

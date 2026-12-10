@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config VIDEO_SUNXI_CEDAR_VE
+	tristate "Allwinner Cedar video engine userspace shim (A523/T527)"
+	depends on ARCH_SUNXI || COMPILE_TEST
+	depends on ARM64
+	depends on DMA_SHARED_BUFFER
+	help
+	  Userspace-driven video engine (VPU) driver for the Allwinner
+	  A523/T527 Cedar VE. This is NOT a V4L2 codec driver: it exposes
+	  /dev/cedar_dev and mmaps the VE register window to userspace,
+	  which programs the codec directly (Allwinner libcedarc contract:
+	  H.264/H.265/VP9 decode, H.264/H.265/JPEG encode).
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called sunxi-ve.

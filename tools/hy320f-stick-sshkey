@@ -1,0 +1,26 @@
+#!/bin/sh
+# HY320F: allow root SSH logins with the install stick's own key.
+#
+# tools/mkstick.py puts the public half of a key made for this stick into
+# hy320f/authorized_keys on the stick; the private half stays on the PC that
+# built it. This adds each plain public-key line from there to root's
+# authorized_keys once. Lines with options (command=, from=, ...) are
+# skipped. Whoever holds the stick can already read and change the whole
+# system on it, so this gives nothing extra away.
+set -eu
+SRC=/media/stick/hy320f/authorized_keys
+DST=/root/.ssh/authorized_keys
+[ -f "$SRC" ] || exit 0
+install -d -m700 /root/.ssh
+[ -f "$DST" ] || install -m600 /dev/null "$DST"
+tr -d '\r' < "$SRC" | while IFS= read -r line; do
+	case "$line" in
+	ssh-ed25519\ *|ssh-rsa\ *|ecdsa-sha2-nistp256\ *|ecdsa-sha2-nistp384\ *|ecdsa-sha2-nistp521\ *) ;;
+	*) continue ;;
+	esac
+	if ! grep -qxF "$line" "$DST"; then
+		printf '%s\n' "$line" >> "$DST"
+		echo "added stick SSH key: ${line##* }"
+	fi
+done
+chmod 600 "$DST"

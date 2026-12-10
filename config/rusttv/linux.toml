@@ -1,0 +1,12 @@
+# Apps kept running besides the launcher; opening one more closes the
+# least recently used.
+max_apps = 2
+# Close background apps (least recently used first) while less memory than
+# this (MiB) is available, or while more swap than this (MiB) is in use:
+# swap on this 1 GB box means seconds-long stalls.
+min_available_mib = 200
+max_swap_mib = 150
+# Stop apps in the background; those in keep_running (game streams, which
+# lose their connection when paused) are only muted and close last.
+freeze_background = true
+keep_running = ["com.moonlight_stream.Moonlight", "com.valvesoftware.SteamLink"]

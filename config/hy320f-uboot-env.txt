@@ -1,0 +1,34 @@
+BOOTMODE=standby
+ab_partition_list=bootloader,env,boot,vendor_boot,dtbo,vbmeta,vbmeta_system,vbmeta_vendor,init_boot,Reserve0
+boot_fastboot=fastboot
+boot_normal=sunxi_flash read 40007000 boot;bootm 40007000
+boot_recovery=sunxi_flash read 40007000 recovery;bootm 40007000
+bootcmd=run setargs_nand boot_normal
+bootdelay=0
+cma=24M
+console=ttyAS0,115200
+default_governor=performance
+earlyprintk=sunxi-uart,0x02600000
+fastboot_key_value_max=0x8
+fastboot_key_value_min=0x2
+fdtcontroladdr=79eb7e20
+force_normal_boot=1
+init=/init
+initcall_debug=0
+keybox_list=widevine,ec_key,ec_cert1,ec_cert2,ec_cert3,rsa_key,rsa_cert1,rsa_cert2,rsa_cert3,hdcpkey,hdcpkeyV22
+loglevel=3
+mtdids=
+mtdparts=
+panel_config=panel_config.ini
+partition=
+rcu_idle_gp_delay=1
+recovery_key_value_max=0x13
+recovery_key_value_min=0x10
+selinux=0
+setargs_mmc=setenv  bootargs rcutree.rcu_idle_gp_delay=${rcu_idle_gp_delay} cpufreq.default_governor=${default_governor} earlyprintk=${earlyprintk} clk_ignore_unused initcall_debug=${initcall_debug} console=${console} loglevel=${loglevel} root=${mmc_root}  init=${init} cma=${cma} snum=${snum} mac_addr=${mac} wifi_mac=${wifi_mac} bt_mac=${bt_mac} specialstr=${specialstr} gpt=1 androidboot.force_normal_boot=${force_normal_boot} androidboot.slot_suffix=${slot_suffix}
+setargs_nand=setenv bootargs rcutree.rcu_idle_gp_delay=${rcu_idle_gp_delay} cpufreq.default_governor=${default_governor} earlyprintk=${earlyprintk} clk_ignore_unused initcall_debug=${initcall_debug} console=${console} loglevel=${loglevel} root=${nand_root} init=${init} cma=${cma} snum=${snum} mac_addr=${mac} wifi_mac=${wifi_mac} bt_mac=${bt_mac} specialstr=${specialstr} gpt=1 androidboot.force_normal_boot=${force_normal_boot} androidboot.slot_suffix=${slot_suffix}
+slot_suffix=_a
+trace_buf_size=64M
+trace_enable=0
+trace_event=sched_wakeup,sched_switch,sched_blocked_reason,sched_cpu_hotplug,block,ext4
+MEM_MODE=direct

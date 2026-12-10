@@ -1,0 +1,5 @@
+vendor_boot v4 page=2048 kernel_addr=0x42000000 ramdisk_addr=0x44100000 dtb_addr=0x44000000 dtb=10473 name=b'hy320f-arm64' cmdline=b''
+boot kernel_size=30627848 blob=[0x40007000, 0x41d3e000)
+4f3cb9b5774dda1988e098d6cf2d67a49595f39030d4fd83ca097aaf01f1dcaa  /mnt/c/Tech/hy320f-mainline/out/hdmi-mcu-test/boot-hy320f-arm64.img
+530995d8529b0f329f2e1cb52f87402eb941d81b7690bb88c13cc1be83507c93  /mnt/c/Tech/hy320f-mainline/out/hdmi-mcu-test/vendor_boot-hy320f-arm64.img
+2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67  /mnt/c/Tech/hy320f-mainline/out/hdmi-mcu-test/init_boot-hy320f-arm64.img

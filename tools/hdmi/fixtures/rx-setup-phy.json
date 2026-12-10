@@ -1,0 +1,472 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "library_sha256": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39",
+  "register_helper_sha256": "83ffddab565dea2af36c1f3ad16a908b31c4941f5fbe356a8a32477cf29700e6",
+  "traces": [
+    {
+      "function": "hdmirx_drv_phy_init",
+      "address": 57824,
+      "arguments": [],
+      "seed": 0,
+      "operations": [
+        {
+          "bank": "link",
+          "offset": 193,
+          "mask": 16,
+          "value": 16
+        },
+        {
+          "bank": "link",
+          "offset": 208,
+          "mask": 64,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 937,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "phy",
+          "offset": 2300,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 7,
+          "mask": 255,
+          "value": 80
+        },
+        {
+          "bank": "apll",
+          "offset": 6,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 5,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 4,
+          "mask": 255,
+          "value": 3
+        },
+        {
+          "bank": "phy",
+          "offset": 2300,
+          "mask": 4,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 252,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 185,
+          "mask": 255,
+          "value": 113
+        },
+        {
+          "bank": "phy",
+          "offset": 2292,
+          "mask": 128,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 201,
+          "mask": 32,
+          "value": 32
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 2,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 4,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 8,
+          "value": 8
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 16,
+          "value": 16
+        },
+        {
+          "bank": "phy",
+          "offset": 2493,
+          "mask": 15,
+          "value": 15
+        },
+        {
+          "bank": "phy",
+          "offset": 2299,
+          "mask": 255,
+          "value": 11
+        }
+      ],
+      "reads": [],
+      "native_register_helpers": true,
+      "native_io_reads": 14,
+      "native_writes": [
+        [
+          109314241,
+          16
+        ],
+        [
+          109314256,
+          0
+        ],
+        [
+          109314985,
+          0
+        ],
+        [
+          109054204,
+          0
+        ],
+        [
+          109576199,
+          80
+        ],
+        [
+          109576198,
+          0
+        ],
+        [
+          109576197,
+          0
+        ],
+        [
+          109576196,
+          3
+        ],
+        [
+          109054204,
+          0
+        ],
+        [
+          109314300,
+          0
+        ],
+        [
+          109314233,
+          113
+        ],
+        [
+          109054196,
+          0
+        ],
+        [
+          109314249,
+          32
+        ],
+        [
+          109314910,
+          0
+        ],
+        [
+          109314910,
+          2
+        ],
+        [
+          109314910,
+          2
+        ],
+        [
+          109314910,
+          10
+        ],
+        [
+          109314910,
+          26
+        ],
+        [
+          109054397,
+          15
+        ],
+        [
+          109054203,
+          11
+        ]
+      ],
+      "final_bytes": {
+        "068008f4": 0,
+        "068008fb": 11,
+        "068008fc": 0,
+        "068009bd": 15,
+        "068400b9": 113,
+        "068400c1": 16,
+        "068400c9": 32,
+        "068400d0": 0,
+        "068400fc": 0,
+        "0684035e": 26,
+        "068403a9": 0,
+        "06880004": 3,
+        "06880005": 0,
+        "06880006": 0,
+        "06880007": 80
+      }
+    },
+    {
+      "function": "hdmirx_drv_phy_init",
+      "address": 57824,
+      "arguments": [],
+      "seed": 255,
+      "operations": [
+        {
+          "bank": "link",
+          "offset": 193,
+          "mask": 16,
+          "value": 16
+        },
+        {
+          "bank": "link",
+          "offset": 208,
+          "mask": 64,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 937,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "phy",
+          "offset": 2300,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 7,
+          "mask": 255,
+          "value": 80
+        },
+        {
+          "bank": "apll",
+          "offset": 6,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 5,
+          "mask": 255,
+          "value": 0
+        },
+        {
+          "bank": "apll",
+          "offset": 4,
+          "mask": 255,
+          "value": 3
+        },
+        {
+          "bank": "phy",
+          "offset": 2300,
+          "mask": 4,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 252,
+          "mask": 8,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 185,
+          "mask": 255,
+          "value": 113
+        },
+        {
+          "bank": "phy",
+          "offset": 2292,
+          "mask": 128,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 201,
+          "mask": 32,
+          "value": 32
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 1,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 2,
+          "value": 2
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 4,
+          "value": 0
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 8,
+          "value": 8
+        },
+        {
+          "bank": "link",
+          "offset": 862,
+          "mask": 16,
+          "value": 16
+        },
+        {
+          "bank": "phy",
+          "offset": 2493,
+          "mask": 15,
+          "value": 15
+        },
+        {
+          "bank": "phy",
+          "offset": 2299,
+          "mask": 255,
+          "value": 11
+        }
+      ],
+      "reads": [],
+      "native_register_helpers": true,
+      "native_io_reads": 14,
+      "native_writes": [
+        [
+          109314241,
+          255
+        ],
+        [
+          109314256,
+          191
+        ],
+        [
+          109314985,
+          254
+        ],
+        [
+          109054204,
+          247
+        ],
+        [
+          109576199,
+          80
+        ],
+        [
+          109576198,
+          0
+        ],
+        [
+          109576197,
+          0
+        ],
+        [
+          109576196,
+          3
+        ],
+        [
+          109054204,
+          243
+        ],
+        [
+          109314300,
+          247
+        ],
+        [
+          109314233,
+          113
+        ],
+        [
+          109054196,
+          127
+        ],
+        [
+          109314249,
+          255
+        ],
+        [
+          109314910,
+          254
+        ],
+        [
+          109314910,
+          254
+        ],
+        [
+          109314910,
+          250
+        ],
+        [
+          109314910,
+          250
+        ],
+        [
+          109314910,
+          250
+        ],
+        [
+          109054397,
+          255
+        ],
+        [
+          109054203,
+          11
+        ]
+      ],
+      "final_bytes": {
+        "068008f4": 127,
+        "068008fb": 11,
+        "068008fc": 243,
+        "068009bd": 255,
+        "068400b9": 113,
+        "068400c1": 255,
+        "068400c9": 255,
+        "068400d0": 191,
+        "068400fc": 247,
+        "0684035e": 250,
+        "068403a9": 254,
+        "06880004": 3,
+        "06880005": 0,
+        "06880006": 0,
+        "06880007": 80
+      }
+    }
+  ],
+  "limits": [
+    "clocks/reset/EQ/state machine/output ordering not supplied",
+    "native branch order under simulated I/O is not a validated hardware bring-up sequence"
+  ]
+}

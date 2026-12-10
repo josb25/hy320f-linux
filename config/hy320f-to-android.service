@@ -1,0 +1,6 @@
+[Unit]
+Description=HY320F: restart into Android (tools/hy320f-bootslot)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-bootslot android --reboot

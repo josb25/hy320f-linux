@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-12",
+  "test": "#104 MCU slot-B test",
+  "answer": "Keep preparing without flashing",
+  "state": "deferred",
+  "flashed": false,
+  "followup_scope": "offline preparation only"
+}

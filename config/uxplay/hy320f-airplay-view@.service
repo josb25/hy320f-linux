@@ -1,0 +1,9 @@
+[Unit]
+Description=AirPlay picture in mpv
+
+[Service]
+Environment=WAYLAND_DISPLAY=wayland-0
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/local/libexec/hy320f-airplay-wait /usr/local/bin/mpv --no-config --no-audio --fs --profile=fast --vo=gpu --gpu-context=wayland --hwdec=auto-safe --cache=no --cache-pause=no --untimed --video-sync=display-desync --vd-lavc-threads=1 --no-input-default-bindings --no-terminal --cursor-autohide=always --demuxer=lavf --demuxer-lavf-format=h264 --demuxer-lavf-o=fflags=+nobuffer --demuxer-lavf-probesize=32768 --demuxer-lavf-analyzeduration=0.1 -

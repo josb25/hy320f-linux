@@ -1,0 +1,32 @@
+{
+  "command": [
+    "mpv",
+    "--no-config",
+    "--load-scripts=no",
+    "--ytdl=no",
+    "--audio=no",
+    "--sub=no",
+    "--vo=gpu",
+    "--gpu-api=opengl",
+    "--hwdec=no",
+    "--target-prim=bt.709",
+    "--target-trc=gamma2.2",
+    "--target-peak=100",
+    "--tone-mapping=bt.2390",
+    "--hdr-compute-peak=no",
+    "--dither-depth=8",
+    "--frames=100",
+    "--length=8",
+    "--keep-open=no",
+    "--loop-file=no",
+    "--fullscreen=no",
+    "--osd-level=0",
+    "--",
+    "/mnt/c/Tech/hy320f-mainline/work/hdr-next/fixture/hevc-hdr10-reference.mp4"
+  ],
+  "mpv_available": false,
+  "decode": "local software HEVC Main10; GPU shader tone mapping",
+  "target": "nominal BT.709/gamma2.2 SDR 100 nits, not measured projection luminance",
+  "runtime_validated": false,
+  "hardware_decode_integration": false
+}

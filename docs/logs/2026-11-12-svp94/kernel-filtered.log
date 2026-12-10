@@ -1,0 +1,4 @@
+[   36.159921] systemd[1]: Queued start job for default target graphical.target.
+[   38.830790] zram_generator::setup[547]: Warning: algorithm "zstd" not recognised; consult /sys/block/zram0/comp_algorithm for a list of available ones
+[   40.089655] sunxi_cedrus: module is from the staging directory, the quality is unknown, you have been warned.
+[   40.094804] cedrus 1c0e000.video-codec: Device registered as /dev/video0

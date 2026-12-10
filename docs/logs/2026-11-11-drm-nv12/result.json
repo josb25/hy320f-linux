@@ -1,0 +1,29 @@
+{
+  "purpose": "Experimental fixed-1080p SDR NV12 DRM-plane test",
+  "date": "2026-11-11",
+  "images": {
+    "boot-hy320f-arm64.img": {
+      "bytes": 30568448,
+      "sha256": "46ed1c7cc6e0c0141f39b210f5fe848be927fac127284871ed184a17ad41a95a"
+    },
+    "vendor_boot-hy320f-arm64.img": {
+      "bytes": 18432,
+      "sha256": "c913949cdf2b81c20dc15cb33fc32ddb5b6ac4ef1e2c2ce65626a59b7b637df2"
+    },
+    "init_boot-hy320f-arm64.img": {
+      "bytes": 8192,
+      "sha256": "2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67"
+    },
+    "misc-one-shot.bin": {
+      "bytes": 4096,
+      "sha256": "45c9ca5e35520e80546a7a383c3de21c68b6658f9eaf73eec4128f4781a07ebc"
+    },
+    "nv12-plane": {
+      "bytes": 72896,
+      "sha256": "5400fa7f057e5114899aee8f910368b4fa2c086ddce962f6123867a7231255bb"
+    }
+  },
+  "device_flash": "All four writes OKAY, 2026-11-11 18:01 Europe/Berlin",
+  "hardware_test": "PASS: kernel #88, NV12 sequence visible, atomic rejection checks passed, RGB desktop restored; utility exit 0",
+  "boot_control": "CRC valid; A successful, B tries=0; next reboot falls back to A"
+}

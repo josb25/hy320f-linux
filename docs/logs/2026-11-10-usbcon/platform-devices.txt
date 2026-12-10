@@ -1,0 +1,6 @@
+2001000.clock-controller  7a53c000.framebuffer      serial8250
+2600000.serial            musb-hdrc.1.auto          soc
+4022000.mmc               psci                      timer
+4100000.usb               psci-cpuidle              usb_phy_generic.0.auto
+4100400.phy               regulator-vcc3v3
+---deferred

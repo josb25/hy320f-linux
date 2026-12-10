@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-13",
+  "kernel": "6.18.62 #114",
+  "desktop_confirmed": true,
+  "requests_sent": 1,
+  "command": "0x0315",
+  "port_argument": 2,
+  "before": {
+    "flags": 2,
+    "rx_frames": 0,
+    "rx_dropped": 0,
+    "rx_bad": 0,
+    "rx_expired": 0,
+    "tx_frames": 0,
+    "tx_errors": 0
+  },
+  "after": {
+    "flags": 2,
+    "rx_frames": 4,
+    "rx_dropped": 0,
+    "rx_bad": 0,
+    "rx_expired": 0,
+    "tx_frames": 1,
+    "tx_errors": 0
+  },
+  "edid": {
+    "edid_data_valid": true,
+    "bytes": 256,
+    "sha256": "e979dd072a81025e1e7320509898fae1241a3dc0b529b5e70a77d920b2a741a0",
+    "block_checksums_valid": [
+      true,
+      true
+    ],
+    "extension_count": 1,
+    "selectors": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "wire_types": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "wire_sequences": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "packet_trailer_checksum_verified": false,
+    "physical_port_mapping_verified": false,
+    "limits": [
+      "Byte 70 of the envelope trailer is retained but its algorithm is unresolved.",
+      "Selectors identify chunks; they do not establish the physical HDMI port.",
+      "No EDID publication, HPD change, receiver setup or video DMA occurs."
+    ]
+  },
+  "post_test": {
+    "kernel": "Linux hy320f 6.18.62 #114 SMP PREEMPT Fri Nov 13 11:02:30 CET 2026 aarch64 GNU/Linux",
+    "emmc_read_only": "1",
+    "slots": [
+      {
+        "priority": 14,
+        "tries": 1,
+        "successful": 1
+      },
+      {
+        "priority": 15,
+        "tries": 0,
+        "successful": 0
+      }
+    ],
+    "kernel_fault_lines": []
+  },
+  "no_hpd_or_edid_writes": true,
+  "raw_records_private": "C:/Tech/HY320F-analysis/2026-11-13-mcu-types",
+  "manifest_sha256": "9dc57ac66e34fd0c0158022dbb5f16366425f87f6f8f5805fc8753ab650883ec"
+}

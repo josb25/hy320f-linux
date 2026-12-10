@@ -1,0 +1,227 @@
+diff --git a/video/out/gpu/video.c b/video/out/gpu/video.c
+index c0a1be8..de101d3 100644
+--- a/video/out/gpu/video.c
++++ b/video/out/gpu/video.c
+@@ -37,6 +37,7 @@
+ #include "ra.h"
+ #include "stream/stream.h"
+ #include "video_shaders.h"
++#include "bt2390-lut.h"
+ #include "user_shaders.h"
+ #include "error_diffusion.h"
+ #include "video/out/filter_kernels.h"
+@@ -161,6 +162,8 @@ struct gl_video {
+     double osd_pts;
+ 
+     struct ra_tex *lut_3d_texture;
++    struct ra_tex *bt2390_lut;
++    float bt2390_source, bt2390_target;
+     bool use_lut_3d;
+     int lut_3d_size[3];
+ 
+@@ -466,6 +469,7 @@ const struct m_sub_options gl_video_conf = {
+             {"bt.2446a", TONE_MAPPING_BT_2446A},
+             {"st2094-40", TONE_MAPPING_ST2094_40},
+             {"st2094-10", TONE_MAPPING_ST2094_10})},
++        {"hdr-bt2390-lut", OPT_BOOL(tone_map.bt2390_lut)},
+         {"tone-mapping-param", OPT_FLOATDEF(tone_map.curve_param)},
+         {"inverse-tone-mapping", OPT_BOOL(tone_map.inverse)},
+         {"tone-mapping-max-boost", OPT_FLOAT(tone_map.max_boost),
+@@ -2631,6 +2635,44 @@ static void pass_scale_main(struct gl_video *p)
+ // rendering)
+ // If OSD is true, ignore any changes that may have been made to the video
+ // by previous passes (i.e. linear scaling)
++static struct ra_tex *get_bt2390_lut(struct gl_video *p,
++                                      const struct pl_color_space *src,
++                                      const struct pl_color_space *dst,
++                                      const struct gl_tone_map_opts *opts)
++{
++    float source = src->hdr.max_luma, target = dst->hdr.max_luma;
++    if (!opts->bt2390_lut || opts->compute_peak >= 0 || opts->max_boost < 1 ||
++        (opts->curve != TONE_MAPPING_AUTO && opts->curve != TONE_MAPPING_BT_2390) ||
++        src->transfer != PL_COLOR_TRC_PQ || dst->transfer != PL_COLOR_TRC_GAMMA22 ||
++        !isfinite(source) || !isfinite(target) || source < 100 || source > 10000 ||
++        target < 48 || target >= source)
++        return NULL;
++    if (p->bt2390_source == source && p->bt2390_target == target)
++        return p->bt2390_lut;
++    ra_tex_free(p->ra, &p->bt2390_lut);
++    p->bt2390_source = source;
++    p->bt2390_target = target;
++    const struct ra_format *fmt = ra_find_float16_format(p->ra, 1);
++    if (!fmt || !fmt->linear_filter || fmt->pixel_size != sizeof(float) ||
++        fmt->num_components != 1 || p->ra->max_texture_wh < H726_BT2390_LUT_SIZE)
++    {
++        MP_VERBOSE(p, "BT.2390 LUT unavailable; retaining analytic curve.\n");
++        return NULL;
++    }
++    float table[H726_BT2390_LUT_SIZE];
++    if (h726_bt2390_lut(table, MP_ARRAY_SIZE(table), source, target))
++        return NULL;
++    struct ra_tex_params params = {
++        .dimensions = 2, .w = H726_BT2390_LUT_SIZE, .h = 1, .d = 1,
++        .format = fmt, .render_src = true, .src_linear = true,
++        .initial_data = table,
++    };
++    p->bt2390_lut = ra_tex_create(p->ra, &params);
++    MP_VERBOSE(p, "BT.2390 LUT: %g -> %g nits, %s, %u samples, created=%d\n",
++               source, target, fmt->name, H726_BT2390_LUT_SIZE, !!p->bt2390_lut);
++    return p->bt2390_lut;
++}
++
+ static void pass_colormanage(struct gl_video *p, struct pl_color_space src,
+                              enum mp_csp_light src_light,
+                              const struct pl_color_space *fbo_csp, int flags, bool osd)
+@@ -2798,7 +2840,8 @@ static void pass_colormanage(struct gl_video *p, struct pl_color_space src,
+     }
+ 
+     // Adapt from src to dst as necessary
+-    pass_color_map(p->sc, p->use_linear && !osd, &src, &dst, src_light, dst_light, &tone_map);
++    pass_color_map(p->sc, p->use_linear && !osd, &src, &dst, src_light, dst_light,
++                   &tone_map, osd ? NULL : get_bt2390_lut(p, &src, &dst, &tone_map));
+ 
+     if (!osd) {
+         struct mp_csp_params cparams = MP_CSP_PARAMS_DEFAULTS;
+@@ -4087,6 +4130,8 @@ void gl_video_uninit(struct gl_video *p)
+     gl_sc_destroy(p->sc);
+ 
+     ra_tex_free(p->ra, &p->lut_3d_texture);
++    ra_tex_free(p->ra, &p->bt2390_lut);
++    p->bt2390_source = p->bt2390_target = 0;
+     ra_buf_free(p->ra, &p->hdr_peak_ssbo);
+ 
+     timer_pool_destroy(p->upload_timer);
+diff --git a/video/out/gpu/video.h b/video/out/gpu/video.h
+index f8e05b1..508bc42 100644
+--- a/video/out/gpu/video.h
++++ b/video/out/gpu/video.h
+@@ -115,6 +115,7 @@ enum gamut_mode {
+ };
+ 
+ struct gl_tone_map_opts {
++    bool bt2390_lut;
+     int curve;
+     float curve_param;
+     float max_boost;
+diff --git a/video/out/gpu/video_shaders.c b/video/out/gpu/video_shaders.c
+index 904289b..1da91bb 100644
+--- a/video/out/gpu/video_shaders.c
++++ b/video/out/gpu/video_shaders.c
+@@ -679,7 +679,8 @@ static inline float pq_delinearize(float x)
+ // is 0, we will use peak detection instead
+ static void pass_tone_map(struct gl_shader_cache *sc,
+                           float src_peak, float dst_peak,
+-                          const struct gl_tone_map_opts *opts)
++                          const struct gl_tone_map_opts *opts,
++                          struct ra_tex *bt2390_lut)
+ {
+     GLSLF("// HDR tone mapping\n");
+ 
+@@ -782,6 +783,17 @@ static void pass_tone_map(struct gl_shader_cache *sc,
+     }
+ 
+     case TONE_MAPPING_BT_2390:
++        if (bt2390_lut) {
++            gl_sc_uniform_texture(sc, "hdr_bt2390_lut", bt2390_lut);
++            // Texel centers on the same square-root grid as the CPU table.
++            GLSLF("vec3 lut_pos = (sqrt(clamp(sig / sig_peak, 0.0, 1.0)) * %f + 0.5) / %f;\n",
++                  (double)(bt2390_lut->params.w - 1), (double)bt2390_lut->params.w);
++            GLSLF("sig = vec3(texture(hdr_bt2390_lut, vec2(lut_pos.r, 0.5)).r,\n"
++                  "           texture(hdr_bt2390_lut, vec2(lut_pos.g, 0.5)).r,\n"
++                  "           texture(hdr_bt2390_lut, vec2(lut_pos.b, 0.5)).r) * %f;\n",
++                  dst_peak);
++            break;
++        }
+         // We first need to encode both sig and sig_peak into PQ space
+         GLSLF("vec4 sig_pq = vec4(sig.rgb, sig_peak);                           \n"
+               "sig_pq *= vec4(1.0/%f);                                          \n"
+@@ -838,7 +850,8 @@ static void pass_tone_map(struct gl_shader_cache *sc,
+ void pass_color_map(struct gl_shader_cache *sc, bool is_linear,
+                     const struct pl_color_space *src, const struct pl_color_space *dst,
+                     enum mp_csp_light src_light, enum mp_csp_light dst_light,
+-                    const struct gl_tone_map_opts *opts)
++                    const struct gl_tone_map_opts *opts,
++                    struct ra_tex *bt2390_lut)
+ {
+     GLSLF("// color mapping\n");
+ 
+@@ -876,7 +889,7 @@ void pass_color_map(struct gl_shader_cache *sc, bool is_linear,
+     // Tone map to prevent clipping due to excessive brightness
+     if (src->hdr.max_luma > dst->hdr.max_luma) {
+         pass_tone_map(sc, src->hdr.max_luma / MP_REF_WHITE,
+-                      dst->hdr.max_luma / MP_REF_WHITE, opts);
++                      dst->hdr.max_luma / MP_REF_WHITE, opts, bt2390_lut);
+     }
+ 
+     // Adapt to the right colorspace if necessary
+diff --git a/video/out/gpu/video_shaders.h b/video/out/gpu/video_shaders.h
+index caa50d2..a89986b 100644
+--- a/video/out/gpu/video_shaders.h
++++ b/video/out/gpu/video_shaders.h
+@@ -50,7 +50,8 @@ void pass_delinearize(struct gl_shader_cache *sc, enum pl_color_transfer trc);
+ void pass_color_map(struct gl_shader_cache *sc, bool is_linear,
+                     const struct pl_color_space *src, const struct pl_color_space *dst,
+                     enum mp_csp_light src_light, enum mp_csp_light dst_light,
+-                    const struct gl_tone_map_opts *opts);
++                    const struct gl_tone_map_opts *opts,
++                    struct ra_tex *bt2390_lut);
+ 
+ void pass_sample_deband(struct gl_shader_cache *sc, struct deband_opts *opts,
+                         AVLFG *lfg, enum pl_color_transfer trc);
+--- /dev/null
++++ b/video/out/gpu/bt2390-lut.h
+@@ -0,0 +1,54 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* CPU table for mpv's static BT.2390 curve; independent of GPU/device state. */
++#ifndef H726_BT2390_LUT_H
++#define H726_BT2390_LUT_H
++#include <math.h>
++#include <stddef.h>
++
++#define H726_BT2390_LUT_SIZE 4096
++
++static inline double h726_pq_encode_nits(double nits)
++{
++    double x = pow(nits / 10000.0, 2610.0 / 16384.0);
++    return pow((3424.0 / 4096.0 + 2413.0 / 128.0 * x) /
++               (1.0 + 2392.0 / 128.0 * x), 2523.0 / 32.0);
++}
++
++static inline double h726_pq_decode_nits(double pq)
++{
++    double x = pow(pq, 32.0 / 2523.0);
++    return 10000.0 * pow(fmax(x - 3424.0 / 4096.0, 0.0) /
++                        (2413.0 / 128.0 - 2392.0 / 128.0 * x),
++                        16384.0 / 2610.0);
++}
++
++static inline int h726_bt2390_lut(float *out, size_t count,
++                                 double source_nits, double target_nits)
++{
++    double peak, maximum, knee;
++    size_t i;
++
++    if (!out || count != H726_BT2390_LUT_SIZE || !isfinite(source_nits) ||
++        !isfinite(target_nits) || source_nits < 100 || source_nits > 10000 ||
++        target_nits < 48 || target_nits >= source_nits)
++        return -1;
++    peak = h726_pq_encode_nits(source_nits);
++    maximum = h726_pq_encode_nits(target_nits) / peak;
++    knee = 1.5 * maximum - 0.5;
++    for (i = 0; i < count; i++) {
++        /* Square-root grid preserves dark detail without per-pixel PQ powers. */
++        double u = (double)i / (count - 1);
++        double input = source_nits * u * u;
++        double q = h726_pq_encode_nits(input) / peak;
++        if (q >= knee) {
++            double t = (q - knee) / (1.0 - knee);
++            double t2 = t * t, t3 = t2 * t;
++            q = (2*t3 - 3*t2 + 1) * knee +
++                (t3 - 2*t2 + t) * (1 - knee) +
++                (-2*t3 + 3*t2) * maximum;
++        }
++        out[i] = h726_pq_decode_nits(q * peak) / target_nits;
++    }
++    return 0;
++}
++#endif

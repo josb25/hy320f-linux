@@ -1,0 +1,1 @@
+PASS: 856 native/C IRQ comparisons of interleaved accesses, byte writes and event bits; offline only

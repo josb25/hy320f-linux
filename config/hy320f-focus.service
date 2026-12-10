@@ -1,0 +1,10 @@
+[Unit]
+Description=HY320F: motorized lens focus (tools/hy320f-focus.c)
+
+[Service]
+ExecStart=/usr/local/bin/hy320f-focus daemon
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

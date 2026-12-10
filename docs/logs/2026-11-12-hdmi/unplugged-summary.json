@@ -1,0 +1,46 @@
+{
+  "captured_utc": "2026-11-12T11:20:41.893605+00:00",
+  "state": "hdmi-unplugged",
+  "stock_build": "Projector_20260312.160337",
+  "stock_app": {
+    "source": "kSrcId_HDMI_2",
+    "state": "kAppStm_NoSignal",
+    "format": "kColorFmt_RGB_121212",
+    "color_space": "kColorSpace_BT709",
+    "hdr": "kHdrScheme_Sdr",
+    "frame_rate_millihz": 60000,
+    "full_range": 1,
+    "geometry": {
+      "htotal": 2200,
+      "vtotal": 1125,
+      "width": 1920,
+      "height": 1080,
+      "hde_start": 192,
+      "vde_start": 41
+    }
+  },
+  "samples": [
+    {
+      "present_mask": 0,
+      "ports_present": [],
+      "link_lock": false,
+      "phy_lock": false,
+      "timing_valid": false,
+      "timing": null
+    },
+    {
+      "present_mask": 0,
+      "ports_present": [],
+      "link_lock": false,
+      "phy_lock": false,
+      "timing_valid": false,
+      "timing": null
+    }
+  ],
+  "limits": [
+    "Saved-file analysis only; no HDMI initialization or capture implementation",
+    "TMDS is not pixel clock for deep colour; RGB conversion requires matching app metadata",
+    "No physical panel-rate or latency measurement",
+    "Kernel observer still rejects deep colour; 12-bit RGB is not mainline scanout support"
+  ]
+}

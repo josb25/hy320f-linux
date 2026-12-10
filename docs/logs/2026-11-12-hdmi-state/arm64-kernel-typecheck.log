@@ -1,0 +1,5 @@
+make: Entering directory '/build/linux-6.18.62'
+make[1]: Entering directory '/build/h726-state-typecheck.1rccSO'
+  CC [M]  typecheck.o
+make[1]: Leaving directory '/build/h726-state-typecheck.1rccSO'
+make: Leaving directory '/build/linux-6.18.62'

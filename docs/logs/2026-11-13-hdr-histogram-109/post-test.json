@@ -1,0 +1,19 @@
+{
+  "misc_device": "mmcblk0p12",
+  "read_only": "1",
+  "crc_valid": true,
+  "slots": [
+    {
+      "priority": 14,
+      "tries": 1,
+      "successful": 1
+    },
+    {
+      "priority": 15,
+      "tries": 0,
+      "successful": 0
+    }
+  ],
+  "video_status": "enabled=1 active=0 vblank=timer hold_ms=40\ncommits=205 last_update_ns=42947035 afbd_counter_before=1919 after=1922\n",
+  "kernel_fault_lines": []
+}

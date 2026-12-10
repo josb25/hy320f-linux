@@ -1,0 +1,32 @@
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -14,6 +14,7 @@
+  */
+ 
+ #include <linux/dma-mapping.h>
++#include <linux/module.h>
+ #include <linux/pm_runtime.h>
+ 
+ #include <media/videobuf2-dma-contig.h>
+@@ -34,6 +35,11 @@
+ #define CEDRUS_MIN_HEIGHT	16U
+ #define CEDRUS_MAX_WIDTH	4096U
+ #define CEDRUS_MAX_HEIGHT	2304U
++
++static bool cedrus_contiguous_capture;
++module_param_named(contiguous_capture, cedrus_contiguous_capture, bool, 0444);
++MODULE_PARM_DESC(contiguous_capture,
++		 "Experimental H726 contiguous capture for display import (CMA cost)");
+ 
+ static struct cedrus_format cedrus_formats[] = {
+ 	{
+@@ -622,7 +628,8 @@
+ 	 * space, so DMA-BUF exports can be imported for direct scanout.
+ 	 * Only this variant pays the additional CMA allocation constraint.
+ 	 */
+-	if (ctx->dev->capabilities & CEDRUS_CAPABILITY_PHYS_CONTIGUOUS)
++	if (cedrus_contiguous_capture &&
++	    (ctx->dev->capabilities & CEDRUS_CAPABILITY_PHYS_CONTIGUOUS))
+ 		dst_vq->dma_attrs |= DMA_ATTR_FORCE_CONTIGUOUS;
+ 
+ 	return vb2_queue_init(dst_vq);

@@ -1,0 +1,13 @@
+[Unit]
+Description=HY320F: keystone, applies the stored corners to the KSC (tools/ksc/hy320f-keystone.c)
+# The launcher (as tv) stores the corners; this root service programs the
+# hardware at boot and on every change.
+ConditionPathIsDirectory=/var/lib/hy320f/keystone
+
+[Service]
+ExecStart=/usr/local/bin/hy320f-keystone watch
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

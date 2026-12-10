@@ -1,0 +1,248 @@
+#!/usr/bin/python3 -I
+"""HY320F: finish an install from the stick (tools/mkstick.py) on the first Linux boot.
+
+Every step can be repeated, so a power cut in the middle is harmless: the
+next boot carries on.
+
+1. Rename update/auto_update.txt to auto_update.done, so U-Boot stops
+   rewriting slot b and misc on every boot (Android boots included).
+2. Back up the projector's stock state to hy320f/backup/ on the stick once.
+   That is every eMMC partition except slot b and userdata (slot a, super,
+   misc, Reserve0_a with the panel calibration, ...), plus both eMMC boot
+   areas and the disk's first 20 MiB (GPT, boot0, boot package). The
+   backup holds unit-unique data: keep it private.
+3. Clone the partitions listed in update/hy320f-clone-from-a (normally
+   vbmeta, dtbo, bootloader) from slot a to slot b, so slot b runs with the
+   unit's own files instead of the stick's generic ones. Then restart once,
+   so U-Boot loads the boot logo from bootloader_b.
+
+Slot a is only ever read. A write lifts the read-only flag of the target
+partition and its disk only (the same pattern as hy320f-bootslot), then reads
+back and compares.
+"""
+
+import fcntl
+import hashlib
+import os
+import struct
+import subprocess
+import sys
+import time
+
+STICK = "/media/stick"
+UPD = os.path.join(STICK, "update")
+BACKUP = os.path.join(STICK, "hy320f", "backup")
+BYLABEL = "/dev/disk/by-partlabel"
+DISK = "/dev/mmcblk0"
+CLONE_OK = {"vbmeta", "dtbo", "bootloader"}
+BLKROSET = 0x125D
+BLKGETSIZE64 = 0x80081272
+CHUNK = 4 << 20
+GZIP_OVER = 64 << 20  # compress partitions larger than this (super, media_data)
+LOG = os.path.join(UPD, "install-log.txt")
+
+
+def log(msg):
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg
+    print(line, flush=True)
+    try:
+        with open(LOG, "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def sync_dir(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def dev_size(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        return struct.unpack("Q", fcntl.ioctl(fd, BLKGETSIZE64, b"\0" * 8))[0]
+    finally:
+        os.close(fd)
+
+
+def digest(path, size):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        left = size
+        while left:
+            b = f.read(min(CHUNK, left))
+            if not b:
+                break
+            h.update(b)
+            left -= len(b)
+    return h.hexdigest()
+
+
+# --- step 1 ---------------------------------------------------------------
+
+def disable_script():
+    src = os.path.join(UPD, "auto_update.txt")
+    if os.path.exists(src):
+        os.replace(src, os.path.join(UPD, "auto_update.done"))
+        sync_dir(UPD)
+        log("install script disabled: U-Boot no longer rewrites slot b")
+
+
+# --- step 2 ---------------------------------------------------------------
+
+def backup_sources():
+    srcs = [("disk-first-20MiB", DISK, 20 << 20)]
+    for boot in ("mmcblk0boot0", "mmcblk0boot1"):
+        if os.path.exists(f"/dev/{boot}"):
+            srcs.append((boot, f"/dev/{boot}", None))
+    for name in sorted(os.listdir(BYLABEL)):
+        if name.endswith("_b") or name == "userdata":
+            continue
+        srcs.append((name, os.path.join(BYLABEL, name), None))
+    return srcs
+
+
+def backup():
+    sums = os.path.join(BACKUP, "SHA256SUMS")
+    if os.path.exists(sums):
+        return
+    os.makedirs(BACKUP, exist_ok=True)
+    log("backing up the stock firmware to hy320f/backup/ (5-30 minutes, depending on the stick)")
+    lines = []
+    for name, dev, limit in backup_sources():
+        size = limit or dev_size(dev)
+        gz = size > GZIP_OVER
+        out = os.path.join(BACKUP, name + (".img.gz" if gz else ".img"))
+        tmp = out + ".part"
+        h = hashlib.sha256()
+        with open(dev, "rb") as src, open(tmp, "wb") as dst:
+            gzp = subprocess.Popen(["gzip", "-1", "-c"], stdin=subprocess.PIPE, stdout=dst) if gz else None
+            sink = gzp.stdin if gz else dst
+            left = size
+            while left:
+                b = src.read(min(CHUNK, left))
+                if not b:
+                    raise OSError(f"{dev}: short read")
+                h.update(b)
+                sink.write(b)
+                left -= len(b)
+            if gz:
+                gzp.stdin.close()
+                if gzp.wait() != 0:
+                    raise OSError("gzip failed")
+            dst.flush()
+            os.fsync(dst.fileno())
+        os.replace(tmp, out)
+        lines.append(f"{h.hexdigest()}  {name}.img\n")  # hash of the raw partition
+        log(f"  {name}: {size} bytes{' (gzip)' if gz else ''}")
+    with open(os.path.join(BACKUP, "README.txt"), "w") as f:
+        f.write("Stock firmware backup of THIS projector, made on its first Linux boot.\n"
+                "It holds unit-unique data (panel/PQ calibration in Reserve0_a, keys).\n"
+                "Keep it private and do not use it for another projector.\n"
+                "SHA256SUMS lists the hashes of the raw (uncompressed) contents.\n")
+    with open(sums + ".part", "w") as f:
+        f.writelines(lines)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(sums + ".part", sums)
+    sync_dir(BACKUP)
+    log("backup complete")
+
+
+# --- step 3 ---------------------------------------------------------------
+
+def set_ro(path, ro):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        fcntl.ioctl(fd, BLKROSET, struct.pack("i", 1 if ro else 0))
+    finally:
+        os.close(fd)
+
+
+def write_partition(part_link, data_src, size):
+    """Copy `size` bytes from data_src to the partition, opening only it."""
+    part = os.path.realpath(part_link)
+    name = os.path.basename(part)
+    disk_name = os.path.basename(os.path.realpath(f"/sys/class/block/{name}/.."))
+    disk = f"/dev/{disk_name}"
+    for p in os.listdir(f"/sys/block/{disk_name}"):
+        if p.startswith(disk_name) and p != name:
+            set_ro(f"/dev/{p}", True)
+    set_ro(disk, False)
+    set_ro(part, False)
+    try:
+        with open(data_src, "rb") as src:
+            fd = os.open(part, os.O_WRONLY | os.O_SYNC)
+            try:
+                off = 0
+                while off < size:
+                    b = src.read(min(CHUNK, size - off))
+                    os.pwrite(fd, b, off)
+                    off += len(b)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+    finally:
+        set_ro(part, True)
+        set_ro(disk, True)
+    fd = os.open(part, os.O_RDONLY)
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+    finally:
+        os.close(fd)
+
+
+def clone():
+    lst = os.path.join(UPD, "hy320f-clone-from-a")
+    if not os.path.exists(lst):
+        return False
+    names = open(lst).read().split()
+    changed = False
+    for n in names:
+        if n not in CLONE_OK:
+            log(f"clone: refusing {n}")
+            continue
+        a, b = os.path.join(BYLABEL, n + "_a"), os.path.join(BYLABEL, n + "_b")
+        size = dev_size(a)
+        if dev_size(b) != size:
+            log(f"clone: {n}_a and {n}_b differ in size; skipped")
+            continue
+        want = digest(a, size)
+        if digest(b, size) == want:
+            continue
+        write_partition(b, a, size)
+        if digest(b, size) != want:
+            sys.exit(f"clone: {n}_b read back differs from {n}_a")
+        log(f"cloned {n}_a -> {n}_b")
+        changed = True
+    with open(lst + ".part", "w") as f:
+        f.write("")
+    os.replace(lst + ".part", lst)
+    sync_dir(UPD)
+    return changed
+
+
+def main():
+    if not os.path.isdir(UPD):
+        return
+    disable_script()
+    failed = os.path.join(STICK, "hy320f", "BACKUP-FAILED.txt")
+    try:
+        if not os.path.exists(failed):  # delete that file to try again
+            backup()
+    except OSError as e:
+        log(f"backup FAILED: {e}; install continues without it")
+        with open(failed, "w") as f:
+            f.write(f"{e}\n")
+    if clone():
+        subprocess.run(["/usr/local/sbin/hy320f-bootslot", "linux-ok"], check=False)
+        log("slot b now uses this unit's own files: restarting once")
+        os.sync()
+        subprocess.run(["systemctl", "reboot"], check=False)
+
+
+if __name__ == "__main__":
+    main()

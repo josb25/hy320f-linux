@@ -1,0 +1,81 @@
+{
+  "capture_tool": "tools/hdmi/collect-stock.py: 42 whitelisted reads twice, clock summary and app status; no register writes",
+  "capture_notes": [
+    "First capture lost the first command to diagnostic-shell startup; raw replies retained privately",
+    "Second capture saved receiver/clock data; Windows default encoding failed on app text; app dump recovered separately with UTF-8",
+    "Final unplugged capture completed end to end with blank-command priming and UTF-8 output"
+  ],
+  "private_files": {
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-1080p60-v2\\app-dump.txt": {
+      "bytes": 1441,
+      "sha256": "0967db6c8959ef8cc6a208543ba925040b855f3c9c937f87099f141d8946ff33"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-1080p60-v2\\clk_summary.txt": {
+      "bytes": 21076,
+      "sha256": "b587866e2357c967dc50e5b4fa66e230ffdc6d1d468e83d8f861a2d15084673d"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-1080p60-v2\\raw-0.txt": {
+      "bytes": 7163,
+      "sha256": "968b050fb4f6f2a59ded0281f380512c26c058d518206897b2c46ab94efc5a55"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-1080p60-v2\\raw-1.txt": {
+      "bytes": 7163,
+      "sha256": "c472ec5fb0ce11e61ae2e134ef0637e5351df9d0733449860dee4ecaaec5c8c2"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-1080p60-v2\\receiver.json": {
+      "bytes": 2171,
+      "sha256": "edeac453887b14f22826951acea38e47c570c5b8d57d1143bf115d85f48cf2b1"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-unplugged\\app-dump.txt": {
+      "bytes": 1441,
+      "sha256": "3a7c91a8dd44987cafdcfb12067042716cad0ba925c70e8e95d0fb9003998597"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-unplugged\\clk_summary.txt": {
+      "bytes": 21076,
+      "sha256": "b587866e2357c967dc50e5b4fa66e230ffdc6d1d468e83d8f861a2d15084673d"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-unplugged\\raw-0.txt": {
+      "bytes": 7162,
+      "sha256": "232647eef6f3d329108479b056fd219cb304fcb755b26cc9ad24c11c8f708c23"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-unplugged\\raw-1.txt": {
+      "bytes": 7162,
+      "sha256": "e9aa5e1cb16bb2299cdba904f4ddde9a79c7c549741944f8e78c9050e2642d9c"
+    },
+    "E:\\HY320F-analysis\\2026-11-12\\hdmi-unplugged\\receiver.json": {
+      "bytes": 2172,
+      "sha256": "d52a507ecf6a2d86691f7f27b8dde8de23f1b4e6a01f0af96f2ae672df4f9a5d"
+    },
+    "C:\\Tech\\hy320f-mainline\\work\\hdmi\\stock-2026-11-12\\libhalhdmi.so": {
+      "bytes": 17172,
+      "sha256": "1c57a65a8216e371f6f553e5c611c370d6f208b1b575a4b6e8c1b2867ac8ae5c"
+    },
+    "C:\\Tech\\hy320f-mainline\\work\\hdmi\\stock-2026-11-12\\libhalmcu.so": {
+      "bytes": 11328,
+      "sha256": "67598202cb11c88b27869a4d5ec989f2567bafaa78366f507e7d554bc979f3d3"
+    }
+  },
+  "offline_HAL_symbols": {
+    "libhalhdmi.so": {
+      "UpdateEDID": "0x27c4",
+      "RequestEDID": "0x2dc8"
+    },
+    "libvideo.so": {
+      "initHdmiHandler": "0xccf8",
+      "thal_send_Data": "0xc8cc (ioctl 0xc0845f01)"
+    },
+    "libhalmcu.so": {
+      "UpdateEDID": "0x2d08; separate socket framing, not interchangeable with HDMI callback frames"
+    }
+  },
+  "physical_tests": [
+    "1920x1080p60 SDR RGB12 full-range connected; stock source kSrcId_HDMI_2",
+    "HDMI unplugged while source remained selected; no-signal confirmed",
+    "Operator reports no Game/Low-latency preset available"
+  ],
+  "limits": [
+    "Receiver presence index 2 verified; outbound HPD/EDID port mapping and commands remain unexercised",
+    "No EDID/HPD/CEC command sent and no driver/firmware changes in stock Android",
+    "Input timing validation does not establish native panel refresh or physical latency"
+  ]
+}

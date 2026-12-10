@@ -1,0 +1,22 @@
+// HY320F: the TV session user `tv` (labwc + RustTV launcher) manages
+// networking, Bluetooth and power without a password prompt; there is no
+// keyboard to type one. Installed to /etc/polkit-1/rules.d/.
+polkit.addRule(function (action, subject) {
+    if (subject.user != "tv") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var id = action.id;
+    if (id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+        id.indexOf("org.bluez.") == 0 ||
+        id.indexOf("org.freedesktop.login1.reboot") == 0 ||
+        id.indexOf("org.freedesktop.login1.power-off") == 0) {
+        return polkit.Result.YES;
+    }
+    // Restarting into Android from the launcher's Power panel.
+    if (id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "hy320f-to-android.service" &&
+        action.lookup("verb") == "start") {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

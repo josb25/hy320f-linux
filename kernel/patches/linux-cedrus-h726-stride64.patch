@@ -1,0 +1,44 @@
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -160,8 +160,12 @@ void cedrus_prepare_format(struct v4l2_pix_format *pix_fmt)
+ 	case V4L2_PIX_FMT_NV21:
+ 	case V4L2_PIX_FMT_YUV420:
+ 	case V4L2_PIX_FMT_YVU420:
+-		/* 16-aligned stride. */
+-		bytesperline = ALIGN(width, 16);
++		/*
++		 * 64-aligned stride so linear DMA-BUF exports satisfy
++		 * Mali-G31 (Panfrost) WSI pitch alignment for every width
++		 * (e.g. 496, 854, 1440).
++		 */
++		bytesperline = ALIGN(width, 64);
+ 
+ 		/* 16-aligned height. */
+ 		height = ALIGN(height, 16);
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_hw.c
+@@ -89,7 +89,9 @@ void cedrus_dst_format_set(struct cedrus_dev *dev,
+ 	case V4L2_PIX_FMT_NV21:
+ 	case V4L2_PIX_FMT_YUV420:
+ 	case V4L2_PIX_FMT_YVU420:
+-		chroma_size = ALIGN(width, 16) * ALIGN(height, 16) / 2;
++		{
++		unsigned int stride = fmt->bytesperline ? fmt->bytesperline : ALIGN(width, 16);
++		chroma_size = stride * ALIGN(height, 16) / 2;
+ 
+ 		switch (fmt->pixelformat) {
+ 		case V4L2_PIX_FMT_NV12:
+@@ -111,10 +113,11 @@ void cedrus_dst_format_set(struct cedrus_dev *dev,
+ 		reg = chroma_size / 2;
+ 		cedrus_write(dev, VE_PRIMARY_CHROMA_BUF_LEN, reg);
+ 
+-		reg = VE_PRIMARY_FB_LINE_STRIDE_LUMA(ALIGN(width, 16)) |
+-		      VE_PRIMARY_FB_LINE_STRIDE_CHROMA(ALIGN(width, 16) / 2);
++		reg = VE_PRIMARY_FB_LINE_STRIDE_LUMA(stride) |
++		      VE_PRIMARY_FB_LINE_STRIDE_CHROMA(stride / 2);
+ 		cedrus_write(dev, VE_PRIMARY_FB_LINE_STRIDE, reg);
+ 
++		}
+ 		break;
+ 	case V4L2_PIX_FMT_NV12_32L32:
+ 	default:

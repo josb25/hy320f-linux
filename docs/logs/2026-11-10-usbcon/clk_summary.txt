@@ -1,0 +1,44 @@
+                                 enable  prepare  protect                                duty  hardware                            connection
+   clock                          count    count    count        rate   accuracy phase  cycle    enable   consumer                         id
+---------------------------------------------------------------------------------------------------------------------------------------------
+ osc32k                              0       0        0        32768       0          0     50000      Y   deviceless                      no_connection_id         
+ osc24M                              3       3        2        24000000    0          0     50000      Y   4100400.phy                     usb0_phy                 
+                                                                                                           deviceless                      no_connection_id         
+    mmc1                             0       0        0        12000000    0          0     50000      N      deviceless                      no_connection_id         
+    mmc0                             0       0        0        375000      0          0     50000      Y      deviceless                      no_connection_id         
+    apb1                             0       0        0        24000000    0          0     50000      Y      deviceless                      no_connection_id         
+       bus-i2c4                      0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-i2c3                      0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-i2c2                      0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-i2c1                      0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-i2c0                      0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-uart3                     0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-uart2                     0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-uart1                     0       0        0        24000000    0          0     50000      N         deviceless                      no_connection_id         
+       bus-uart0                     0       0        0        24000000    0          0     50000      Y         deviceless                      no_connection_id         
+    pll-periph1-4x                   1       1        1        2400000000  0          0     50000      Y      deviceless                      no_connection_id         
+       pll-periph1-480M              0       0        0        480000000   0          0     50000      Y         deviceless                      no_connection_id         
+       pll-periph1-800M              0       0        0        1200000000  0          0     50000      Y         deviceless                      no_connection_id         
+       pll-periph1-2x                0       0        0        800000000   0          0     50000      Y         deviceless                      no_connection_id         
+          pll-periph1-300M           0       0        0        200000000   0          0     50000      Y            deviceless                      no_connection_id         
+          pll-periph1-400M           0       0        0        266666666   0          0     50000      Y            deviceless                      no_connection_id         
+          pll-periph1-600M           0       0        0        400000000   0          0     50000      Y            deviceless                      no_connection_id         
+    pll-periph0-4x                   2       2        2        2400000000  0          0     50000      Y      deviceless                      no_connection_id         
+       pll-periph0-480M              0       0        0        480000000   0          0     50000      Y         deviceless                      no_connection_id         
+       pll-periph0-800M              0       0        0        1200000000  0          0     50000      Y         deviceless                      no_connection_id         
+          mmc2                       0       0        0        100000000   0          0     50000      N            4022000.mmc                     mmc                      
+                                                                                                                    deviceless                      no_connection_id         
+       pll-periph0-2x                1       1        0        800000000   0          0     50000      Y         deviceless                      no_connection_id         
+          pll-periph0-200M           0       0        0        133333333   0          0     50000      Y            deviceless                      no_connection_id         
+          pll-periph0-300M           0       0        0        200000000   0          0     50000      Y            deviceless                      no_connection_id         
+          pll-periph0-400M           0       0        0        266666666   0          0     50000      Y            deviceless                      no_connection_id         
+          pll-periph0-600M           1       1        0        400000000   0          0     50000      Y            deviceless                      no_connection_id         
+             apb0                    0       0        0        66666667    0          0     50000      Y               deviceless                      no_connection_id         
+             ahb                     1       1        0        133333334   0          0     50000      Y               deviceless                      no_connection_id         
+                bus-otg              1       1        0        133333334   0          0     50000      Y                  4100000.usb                     no_connection_id         
+                                                                                                                          deviceless                      no_connection_id         
+                bus-mmc2             0       0        0        133333334   0          0     50000      N                  4022000.mmc                     ahb                      
+                                                                                                                          deviceless                      no_connection_id         
+                bus-mmc1             0       0        0        133333334   0          0     50000      N                  deviceless                      no_connection_id         
+                bus-mmc0             0       0        0        133333334   0          0     50000      Y                  deviceless                      no_connection_id         
+                bus-dma              0       0        0        133333334   0          0     50000      N                  deviceless                      no_connection_id         

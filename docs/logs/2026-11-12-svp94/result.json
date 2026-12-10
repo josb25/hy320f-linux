@@ -1,0 +1,27 @@
+{
+  "kernel": "6.18.62 #94",
+  "flash": "explicitly approved; boot_b/vendor_boot_b/init_boot_b plus 4096-byte misc; all OKAY",
+  "hold_ms": 40,
+  "contiguous_capture": true,
+  "pattern": "PASS: operator confirmed sequence and desktop restoration",
+  "hevc_offscreen": "100 direct + 100 staged frames passed; PRIME accepted; staged MD5 d3e46f0336c0e499f5502d7a46ffebe5",
+  "staged_scanout": {
+    "frames": 100,
+    "wall_seconds": 8.679,
+    "cpu_seconds": 3.354,
+    "visual": "operator saw repeat; restore reported by software"
+  },
+  "direct_scanout": {
+    "frames": 100,
+    "wall_seconds": 5.267,
+    "cpu_seconds": 0.242,
+    "visual": "operator confirmed correct moving pattern and desktop returned"
+  },
+  "post_test": "VT1, NV12 inactive; read-only eMMC mmcblk0; CRC valid; A=(14,1,1), B=(15,0,0)",
+  "current_system": "stock Android, after normal reboot for HDMI observations",
+  "limits": [
+    "1080p HEVC BT.709-limited SDR synthetic clip only; H264/4K/HDR not tested on this new allocation path",
+    "40 ms hold and timer vblank remain; not full-rate 25/60 fps playback or measured HDMI latency",
+    "Filtered retained kernel log has no observed display timeout/IOMMU fault/oops; old boot zram/staging notices are present"
+  ]
+}

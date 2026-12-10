@@ -1,0 +1,9 @@
+upstream/
+work/
+out/
+wsl/
+__pycache__/
+*.pyc
+android/linux-switch/build/
+android/linux-switch/*.apk
+android/linux-switch/*.idsig

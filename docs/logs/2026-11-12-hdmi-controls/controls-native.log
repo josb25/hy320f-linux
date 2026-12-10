@@ -1,0 +1,1 @@
+PASS: 80 control native/C comparisons of operation order, every byte write and final bytes; offline only

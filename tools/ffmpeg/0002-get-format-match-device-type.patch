@@ -1,0 +1,34 @@
+--- a/libavcodec/decode.c	2026-12-04 21:16:53.989865166 +0100
++++ b/libavcodec/decode.c	2026-12-04 21:16:54.040544033 +0100
+@@ -1283,16 +1283,25 @@
+             break;
+         }
+ 
++        hw_config = NULL;
+         if (ffcodec(avctx->codec)->hw_configs) {
+-            for (i = 0;; i++) {
+-                hw_config = ffcodec(avctx->codec)->hw_configs[i];
++            /* Several configs may share a pixel format (v4l2request: a DRM-type
++             * config for mpv/Kodi and a V4L2REQUEST-type one for explicit
++             * callers): take the one whose device type matches the provided
++             * device, else the first. */
++            for (i = 0; ffcodec(avctx->codec)->hw_configs[i]; i++) {
++                const AVCodecHWConfigInternal *c = ffcodec(avctx->codec)->hw_configs[i];
++                if (c->public.pix_fmt != user_choice)
++                    continue;
+                 if (!hw_config)
++                    hw_config = c;
++                if (avctx->hw_device_ctx && !avctx->hw_frames_ctx &&
++                    (c->public.methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX) &&
++                    ((AVHWDeviceContext*)avctx->hw_device_ctx->data)->type == c->public.device_type) {
++                    hw_config = c;
+                     break;
+-                if (hw_config->public.pix_fmt == user_choice)
+-                    break;
++                }
+             }
+-        } else {
+-            hw_config = NULL;
+         }
+ 
+         if (!hw_config) {

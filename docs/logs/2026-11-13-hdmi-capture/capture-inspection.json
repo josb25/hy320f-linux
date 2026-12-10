@@ -1,0 +1,46 @@
+{
+  "captured_utc": "2026-11-12T21:30:59.717995+00:00",
+  "format": "kColorFmt_YUV422_101010",
+  "width": 1920,
+  "height": 1080,
+  "compression": "disable",
+  "buffers": 8,
+  "allocation_bytes_each": 5529600,
+  "y": {
+    "stride_bytes": 2560,
+    "lines": 1080
+  },
+  "c": {
+    "stride_bytes": 2560,
+    "lines": 1080
+  },
+  "stride_register_unit_bytes_correlated": 16,
+  "hardware_slots": 9,
+  "last_hardware_slot_repeats_last_buffer": true,
+  "samples": [
+    {
+      "mode_field": 0,
+      "depth_field": 8,
+      "write_pointer_low3": 6,
+      "y_enable_bit": true,
+      "c_enable_bit": true,
+      "register_cache_and_extents_match": true
+    },
+    {
+      "mode_field": 0,
+      "depth_field": 8,
+      "write_pointer_low3": 1,
+      "y_enable_bit": true,
+      "c_enable_bit": true,
+      "register_cache_and_extents_match": true
+    }
+  ],
+  "write_pointer_changed": true,
+  "existing_nv12_consumer_compatible": false,
+  "limits": [
+    "field/extent correlation only; 10-bit packing not independently decoded",
+    "no DMA completion, buffer pinning or display retirement contract",
+    "ring allocation count does not establish frame latency",
+    "addresses and file descriptors omitted; never reuse stock IOVAs as Linux buffers"
+  ]
+}

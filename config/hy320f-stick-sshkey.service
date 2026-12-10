@@ -1,0 +1,12 @@
+[Unit]
+Description=HY320F: allow the install stick's own SSH key for root (tools/hy320f-stick-sshkey)
+ConditionPathExists=/media/stick/hy320f/authorized_keys
+After=local-fs.target
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-stick-sshkey
+
+[Install]
+WantedBy=multi-user.target

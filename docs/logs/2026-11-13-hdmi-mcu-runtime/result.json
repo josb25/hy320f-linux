@@ -1,0 +1,40 @@
+{
+  "kernel": "6.18.62 #112",
+  "desktop_confirmed": true,
+  "handoff": {
+    "rx_enable": 0,
+    "rx_pending": 0,
+    "rx_count": 0,
+    "tx_count": 0
+  },
+  "requests_sent": 1,
+  "command": "0x0315",
+  "port": 2,
+  "before": {
+    "flags": 2,
+    "rx_frames": 0,
+    "rx_dropped": 0,
+    "rx_bad": 0,
+    "rx_expired": 0,
+    "tx_frames": 0,
+    "tx_errors": 0
+  },
+  "after": {
+    "flags": 2,
+    "rx_frames": 0,
+    "rx_dropped": 4,
+    "rx_bad": 0,
+    "rx_expired": 0,
+    "tx_frames": 1,
+    "tx_errors": 0
+  },
+  "readback_verified": false,
+  "retry_performed": false,
+  "emmc_read_only": true,
+  "kernel_fault_lines": [],
+  "finding": "nonzero RPM types filtered; stock MCU callback ignores type; discarded payloads unavailable",
+  "private_source_sha256": {
+    "work/hdmi/stock-kernel.elf": "4d8fcd7d67144a06cb1510b9fdf8dc702f3d820716d4861af45c7e88b3f564d9",
+    "work/hdmi/mcu_comm_dev.ko": "3dcae2299291a27f89d8f762c7baced0bc7905ffe2468aafedb5ed9f965a6173"
+  }
+}

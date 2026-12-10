@@ -1,0 +1,85 @@
+# The HY320F's own controls in RustTV's Settings and side menu (installed as
+# /etc/rusttv/device.d/hy320f.toml; see the launcher's device_file.rs).
+
+[[tab]]
+id = "projector"
+title = "Projector"
+titles = { de = "Projektor" }
+
+# The motorized lens focus (tools/hy320f-focus.c); a test pattern shows
+# while it moves. The remote's focus keys step it too (labwc rc.xml).
+[[tab.control]]
+id = "focus"
+label = "Focus"
+labels = { de = "Fokus" }
+kind = "nudge"
+pattern = true
+side_menu = true
+# The remote's focus keys, KEY_PROG3/KEY_PROG4 (config/hy320f-ir.toml,
+# tools/hy320f-homekey): the side menu takes them itself while open.
+keys = [202, 203]
+left = ["hy320f-focus", "down"]
+right = ["hy320f-focus", "up"]
+
+# Four-corner keystone (tools/ksc/hy320f-keystone.c): OK opens a full-screen
+# grid to move the corners. Stored only until a KSC driver applies them.
+[[tab.control]]
+id = "keystone"
+label = "Keystone"
+labels = { de = "Trapezkorrektur" }
+kind = "corners"
+size = [1920, 1080]
+get = ["hy320f-keystone", "get"]
+set = ["hy320f-keystone", "set"]
+
+[[tab.control]]
+id = "auto-keystone"
+label = "Auto Keystone"
+labels = { de = "Auto-Trapezkorrektur" }
+kind = "toggle"
+get = ["hy320f-keystone", "auto", "get"]
+set = ["hy320f-keystone", "auto"]
+
+[[tab.control]]
+id = "surface"
+label = "Projection surface"
+labels = { de = "Projektionsfläche" }
+kind = "choice"
+options = ["Auto", "Wall", "Ceiling / Floor"]
+get = ["hy320f-keystone", "surface", "get"]
+set = ["hy320f-keystone", "surface"]
+
+[[tab.control]]
+id = "flip-h"
+label = "Mirror (horizontal flip)"
+labels = { de = "Spiegeln (horizontal)" }
+kind = "toggle"
+get = ["hy320f-keystone", "flip-h", "get"]
+set = ["hy320f-keystone", "flip-h"]
+
+[[tab.control]]
+id = "flip-v"
+label = "Flip vertically"
+labels = { de = "Vertikal spiegeln" }
+kind = "toggle"
+get = ["hy320f-keystone", "flip-v", "get"]
+set = ["hy320f-keystone", "flip-v"]
+
+[[tab.control]]
+id = "rotate"
+label = "Rotation"
+labels = { de = "Drehung" }
+kind = "choice"
+options = ["0°", "90°", "180°", "270°"]
+get = ["hy320f-keystone", "rotate", "get"]
+set = ["hy320f-keystone", "rotate"]
+
+# The HDMI input (tools/hy320f-hdmi): an entry in the top-right menu over
+# Home; the launcher switches to it by itself when a source starts sending
+# a picture. The launcher shows it on a page of its own and writes its PID
+# to `request` meanwhile; hy320f-hdmid fades the picture in under it.
+[[input]]
+id = "hdmi"
+label = "HDMI"
+app = "hy320f-hdmi.desktop"
+watch = ["hy320f-hdmi", "watch"]

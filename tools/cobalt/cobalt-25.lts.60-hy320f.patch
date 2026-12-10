@@ -1,0 +1,333 @@
+diff --git a/starboard/build/platforms.py b/starboard/build/platforms.py
+index d949ee370..47c0c6bbb 100644
+--- a/starboard/build/platforms.py
++++ b/starboard/build/platforms.py
+@@ -27,6 +27,7 @@ PLATFORMS = {
+     'stub': 'starboard/stub',
+     'linux-x64x11': 'starboard/linux/x64x11',
+     'linux-x64x11-egl': 'starboard/linux/x64x11/egl',
++    'linux-arm64x11-egl': 'starboard/linux/arm64x11_egl',
+     'linux-x64x11-gcc-6-3': 'starboard/linux/x64x11/gcc/6.3',
+     'linux-x64x11-skia': 'starboard/linux/x64x11/skia',
+     'linux-x64x11-clang-3-9': 'starboard/linux/x64x11/clang/3.9',
+diff --git a/starboard/linux/shared/media_is_audio_supported.cc b/starboard/linux/shared/media_is_audio_supported.cc
+index 16c72b022..ab8f366d7 100644
+--- a/starboard/linux/shared/media_is_audio_supported.cc
++++ b/starboard/linux/shared/media_is_audio_supported.cc
+@@ -36,6 +36,9 @@ bool HasSupportedIamfProfile(const IamfMimeUtil* mime_util) {
+ bool SbMediaIsAudioSupported(SbMediaAudioCodec audio_codec,
+                              const MimeType* mime_type,
+                              int64_t bitrate) {
++  // HY320F: Opus (built-in) + AAC/MP3 (FFmpeg 8 CedrusAudioDecoder)
++  if (audio_codec == kSbMediaAudioCodecAac || audio_codec == kSbMediaAudioCodecOpus) { return bitrate <= kSbMediaMaxAudioBitrateInBitsPerSecond; }
++
+   if (audio_codec == kSbMediaAudioCodecAac) {
+     return bitrate <= kSbMediaMaxAudioBitrateInBitsPerSecond;
+   }
+diff --git a/starboard/linux/shared/media_is_video_supported.cc b/starboard/linux/shared/media_is_video_supported.cc
+index e932cb17f..be136f10f 100644
+--- a/starboard/linux/shared/media_is_video_supported.cc
++++ b/starboard/linux/shared/media_is_video_supported.cc
+@@ -60,11 +60,11 @@ bool SbMediaIsVideoSupported(SbMediaVideoCodec video_codec,
+     // just as well as normal video.
+   }
+ 
+-  return (video_codec == kSbMediaVideoCodecAv1 ||
+-          video_codec == kSbMediaVideoCodecH264 ||
+-          (video_codec == kSbMediaVideoCodecH265 && is_de265_supported()) ||
+-          (video_codec == kSbMediaVideoCodecVp8) ||
+-          (video_codec == kSbMediaVideoCodecVp9)) &&
++  // HY320F: only H.264/H.265 have Cedrus hardware decode; AV1/VP9 would be
++  // software on the quad Cortex-A53. Up to 1080p60 (60 fps uploads have no
++  // 30 fps formats above 720p, so a 30 fps cap meant 720p).
++  return (video_codec == kSbMediaVideoCodecH264 ||
++          video_codec == kSbMediaVideoCodecH265) &&
+          frame_width <= 1920 && frame_height <= 1080 &&
+          bitrate <= kSbMediaMaxVideoBitrateInBitsPerSecond && fps <= 60;
+ }
+diff --git a/starboard/linux/shared/platform_configuration/BUILD.gn b/starboard/linux/shared/platform_configuration/BUILD.gn
+index f3555f434..c9b39f61b 100644
+--- a/starboard/linux/shared/platform_configuration/BUILD.gn
++++ b/starboard/linux/shared/platform_configuration/BUILD.gn
+@@ -17,14 +17,14 @@ config("compiler_flags") {
+   cflags_c = []
+   cflags_cc = []
+   defines = []
+-  ldflags = [ "-Wl,--error-limit=0" ]
++  ldflags = [ "-Wl,--no-undefined-version" ]
+ 
+   if (is_debug) {
+     cflags += [ "-O0" ]
+   } else if (is_devel) {
+     cflags += [ "-O2" ]
+   } else {
+-    cflags += [ "-gline-tables-only" ]
++    cflags += [ "-g1" ]
+   }
+ 
+   if (is_clang) {
+@@ -162,7 +162,7 @@ config("platform_configuration") {
+ }
+ 
+ config("libraries") {
+-  ldflags = [ "-Wl,--wrap=eglSwapBuffers" ]
++  ldflags = [ "-Wl,--no-as-needed" ]
+   libs = [
+     "X11",
+     "Xcomposite",
+diff --git a/starboard/linux/shared/player_components_factory.cc b/starboard/linux/shared/player_components_factory.cc
+index 0e64ca9e8..abdd817b8 100644
+--- a/starboard/linux/shared/player_components_factory.cc
++++ b/starboard/linux/shared/player_components_factory.cc
+@@ -1,3 +1,5 @@
++#include "starboard/linux/arm64x11_egl/cedrus_audio_decoder.h"
++#include "starboard/linux/arm64x11_egl/cedrus_video_decoder.h"
+ // Copyright 2017 The Cobalt Authors. All Rights Reserved.
+ //
+ // Licensed under the Apache License, Version 2.0 (the "License");
+@@ -100,6 +102,16 @@ class PlayerComponentsFactory : public PlayerComponents::Factory {
+             return std::unique_ptr<AudioDecoder>(std::move(audio_decoder_impl));
+           }
+ #endif  // SB_API_VERSION >= 15 && ENABLE_IAMF_DECODE
++        } else if (audio_stream_info.codec == kSbMediaAudioCodecAac ||
++                   audio_stream_info.codec == kSbMediaAudioCodecMp3 ||
++                   audio_stream_info.codec == kSbMediaAudioCodecAc3 ||
++                   audio_stream_info.codec == kSbMediaAudioCodecEac3) {
++          std::unique_ptr<::starboard::shared::cedrus::AudioDecoder> audio_decoder_impl(
++              new ::starboard::shared::cedrus::AudioDecoder(audio_stream_info));
++          if (audio_decoder_impl->is_valid()) {
++            SB_LOG(INFO) << "Playing audio using CedrusAudioDecoder (FFmpeg 8).";
++            return std::unique_ptr<AudioDecoder>(std::move(audio_decoder_impl));
++          }
+         } else {
+           std::unique_ptr<FfmpegAudioDecoder> audio_decoder_impl(
+               FfmpegAudioDecoder::Create(audio_stream_info));
+@@ -135,7 +147,14 @@ class PlayerComponentsFactory : public PlayerComponents::Factory {
+ 
+       const SbMediaVideoCodec kAv1VideoCodec = kSbMediaVideoCodecAv1;
+ 
+-      if (creation_parameters.video_codec() == kSbMediaVideoCodecVp9) {
++      if (creation_parameters.video_codec() == kSbMediaVideoCodecH264 ||
++          creation_parameters.video_codec() == kSbMediaVideoCodecH265) {
++        SB_LOG(INFO) << "Playing video using cedrus::VideoDecoder (v4l2-request HW).";
++        video_decoder->reset(new ::starboard::shared::cedrus::VideoDecoder(
++            creation_parameters.video_codec(),
++            creation_parameters.output_mode(),
++            creation_parameters.decode_target_graphics_context_provider()));
++      } else if (creation_parameters.video_codec() == kSbMediaVideoCodecVp9) {
+         video_decoder->reset(new VpxVideoDecoderImpl(
+             creation_parameters.video_codec(),
+             creation_parameters.output_mode(),
+@@ -208,9 +227,10 @@ bool PlayerComponents::Factory::OutputModeSupported(
+     SbDrmSystem drm_system) {
+   bool has_gles_support = SbGetGlesInterface();
+ 
+-  if (!has_gles_support) {
+-    return output_mode == kSbPlayerOutputModePunchOut;
++  if (has_gles_support) {
++    return output_mode == kSbPlayerOutputModeDecodeToTexture;
+   }
++  return output_mode == kSbPlayerOutputModePunchOut;
+ 
+ #if defined(SB_FORCE_DECODE_TO_TEXTURE_ONLY)
+   // Starboard lib targets may not draw directly to the window, so punch through
+diff --git a/starboard/shared/egl/system_egl.cc b/starboard/shared/egl/system_egl.cc
+index 68248ec52..e88671d50 100644
+--- a/starboard/shared/egl/system_egl.cc
++++ b/starboard/shared/egl/system_egl.cc
+@@ -1,3 +1,4 @@
++#include "starboard/linux/arm64x11_egl/application_wayland.h"
+ // Copyright 2019 The Cobalt Authors. All Rights Reserved.
+ //
+ // Licensed under the Apache License, Version 2.0 (the "License");
+@@ -13,7 +14,6 @@
+ // limitations under the License.
+ 
+ #include <EGL/egl.h>
+-#include <EGL/eglext.h>
+ 
+ #include "starboard/egl.h"
+ 
+@@ -53,8 +53,25 @@ SbEglSurface SbEglCreateWindowSurface(SbEglDisplay dpy,
+                                 attrib_list);
+ }
+ 
++
++namespace {
++EGLDisplay Hy320fEglGetDisplay(EGLNativeDisplayType display_id) {
++  auto* app = starboard::shared::wayland::ApplicationWayland::Get();
++  if (app && app->wl_dpy()) {
++    EGLDisplay dpy = eglGetPlatformDisplay(0x31D8, app->wl_dpy(), nullptr);
++    if (dpy != EGL_NO_DISPLAY) return dpy;
++    return eglGetDisplay(reinterpret_cast<EGLNativeDisplayType>(app->wl_dpy()));
++  }
++  return eglGetDisplay(display_id);
++}
++EGLBoolean Hy320fEglSwapInterval(EGLDisplay dpy, EGLint interval) {
++  (void)interval;
++  return eglSwapInterval(dpy, 1);
++}
++}  // namespace
++
+ SbEglDisplay SbEglGetDisplay(SbEglNativeDisplayType display_id) {
+-  return eglGetDisplay((EGLNativeDisplayType)display_id);
++  return Hy320fEglGetDisplay((EGLNativeDisplayType)display_id);
+ }
+ 
+ const SbEglInterface g_sb_egl_interface = {
+@@ -85,7 +102,7 @@ const SbEglInterface g_sb_egl_interface = {
+     &eglBindTexImage,
+     &eglReleaseTexImage,
+     &eglSurfaceAttrib,
+-    &eglSwapInterval,
++    &Hy320fEglSwapInterval,
+     &eglBindAPI,
+     &eglQueryAPI,
+     &eglCreatePbufferFromClientBuffer,
+diff --git a/starboard/shared/linux/cpu_features_get.cc b/starboard/shared/linux/cpu_features_get.cc
+index 4dd4a4bd4..ae00e6233 100644
+--- a/starboard/shared/linux/cpu_features_get.cc
++++ b/starboard/shared/linux/cpu_features_get.cc
+@@ -378,7 +378,11 @@ uint32_t ConstructHwcapFromCPUInfo(ProcCpuInfo* cpu_info,
+     // which are of no use for this process.
+     SB_LOG(INFO) << "Faking 32-bit ARM HWCaps on ARMv"
+                  << architecture_generation;
++    #if SB_IS(ARCH_ARM64)
++    return HWCAP_FP | HWCAP_ASIMD;
++#else
+     return HWCAP_SET_FOR_ARMV8;
++#endif
+   }
+ 
+   uint32_t hwcap_value = 0;
+@@ -391,6 +395,15 @@ uint32_t ConstructHwcapFromCPUInfo(ProcCpuInfo* cpu_info,
+     return hwcap_value;
+   }
+ 
++#if SB_IS(ARCH_ARM64)
++  if (hwcap_type == AT_HWCAP) {
++    hwcap_value |= HasItemInList(flags_buffer, "aes") ? HWCAP_AES : 0;
++    hwcap_value |= HasItemInList(flags_buffer, "pmull") ? HWCAP_PMULL : 0;
++    hwcap_value |= HasItemInList(flags_buffer, "sha1") ? HWCAP_SHA1 : 0;
++    hwcap_value |= HasItemInList(flags_buffer, "sha2") ? HWCAP_SHA2 : 0;
++    hwcap_value |= HasItemInList(flags_buffer, "crc32") ? HWCAP_CRC32 : 0;
++  }
++#else
+   if (hwcap_type == AT_HWCAP) {
+     hwcap_value |= HasItemInList(flags_buffer, "vfp") ? HWCAP_VFP : 0;
+     hwcap_value |= HasItemInList(flags_buffer, "vfpv3") ? HWCAP_VFPv3 : 0;
+@@ -409,6 +422,7 @@ uint32_t ConstructHwcapFromCPUInfo(ProcCpuInfo* cpu_info,
+     hwcap_value |= HasItemInList(flags_buffer, "sha2") ? HWCAP2_SHA2 : 0;
+     hwcap_value |= HasItemInList(flags_buffer, "crc32") ? HWCAP2_CRC32 : 0;
+   }
++#endif
+   return hwcap_value;
+ }
+ 
+diff --git a/starboard/shared/x11/application_x11.cc b/starboard/shared/x11/application_x11.cc
+index 1e1f5f422..52199f608 100644
+--- a/starboard/shared/x11/application_x11.cc
++++ b/starboard/shared/x11/application_x11.cc
+@@ -671,7 +671,7 @@ __asm__(".symver quick_exit,quick_exit@GLIBC_2.10");
+ int IOErrorHandler(Display* display) {
+   // Not much we can do here except immediately exit.
+   SB_DSTACK(ERROR);
+-  quick_exit(0);
++  _exit(0);
+   return 0;
+ }
+ 
+diff --git a/starboard/shared/x11/egl_swap_buffers.cc b/starboard/shared/x11/egl_swap_buffers.cc
+index 0db3b2d70..ba98fa683 100644
+--- a/starboard/shared/x11/egl_swap_buffers.cc
++++ b/starboard/shared/x11/egl_swap_buffers.cc
+@@ -1,37 +1,43 @@
+-// Copyright 2018 The Cobalt Authors. All Rights Reserved.
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//     http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+ 
+ #include <EGL/egl.h>
++#include <time.h>
++#include <unistd.h>
+ #include "starboard/shared/x11/application_x11.h"
+ 
+ extern "C" {
+ EGLBoolean __real_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface);
+ 
+ EGLBoolean __wrap_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
+-  // This function is a proxy for when the GL layer is updated. Unfortunately,
+-  // OpenGL ES 2.0 / X11 do not provide interfaces to know or control exactly
+-  // when the GL layer is updated, but with an eglSwapInterval of 0, this is
+-  // a good approximation.
+-  EGLBoolean return_value;
++  static bool swap_interval_set = false;
++  if (!swap_interval_set) {
++    eglSwapInterval(dpy, 1);
++    swap_interval_set = true;
++  }
++
+   starboard::shared::x11::ApplicationX11* application =
+       starboard::shared::x11::ApplicationX11::Get();
+ 
+-  // Notify the application when the swap happens so that it can synchronize
+-  // the bounds for the video layer.
+   application->SwapBuffersBegin();
+-  return_value = __real_eglSwapBuffers(dpy, surface);
++  EGLBoolean return_value = __real_eglSwapBuffers(dpy, surface);
+   application->SwapBuffersEnd();
++
++  // Pace to <=60 Hz on Xwayland (where eglSwapInterval(1) may not block)
++  // so Mali-G31 and Xwayland aren't saturated at 700+ GPU jobs/sec.
++  static int64_t last_ns = 0;
++  struct timespec ts;
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  int64_t now_ns = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  constexpr int64_t kFrameNs = 16666667LL;
++  if (last_ns != 0 && (now_ns - last_ns) < kFrameNs) {
++    int64_t rem_us = (kFrameNs - (now_ns - last_ns)) / 1000LL;
++    if (rem_us > 500) {
++      usleep(static_cast<useconds_t>(rem_us));
++    }
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    now_ns = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  }
++  last_ns = now_ns;
++
+   return return_value;
+ }
+ }
+diff --git a/third_party/libdav1d/BUILD.gn b/third_party/libdav1d/BUILD.gn
+index 30d9aa550..875f0a58e 100644
+--- a/third_party/libdav1d/BUILD.gn
++++ b/third_party/libdav1d/BUILD.gn
+@@ -275,6 +275,6 @@ static_library("dav1d") {
+       deps += [ ":dav1d_asm" ]
+     }
+   } else if (current_cpu == "arm" || current_cpu == "arm64") {
+-    deps += [ ":dav1d_arm" ]
++    # deps += [ ":dav1d_arm" ]
+   }
+ }
+diff --git a/third_party/zlib/BUILD.gn b/third_party/zlib/BUILD.gn
+index 1bf80a1cd..088e73e6b 100644
+--- a/third_party/zlib/BUILD.gn
++++ b/third_party/zlib/BUILD.gn
+@@ -94,7 +94,7 @@ if (use_arm_neon_optimizations) {
+     # Disabled for iPhone, as described in DDI0487C_a_armv8_arm:
+     #  "All implementations of the ARMv8.1 architecture are required to
+     #   implement the CRC32* instructions. These are optional in ARMv8.0."
+-    if (!is_ios && arm_version >= 8) {
++    if (!is_ios && (current_cpu == "arm64" || arm_version >= 8)) {
+       defines = [ "CRC32_ARMV8_CRC32" ]
+       if (is_android) {
+         defines += [ "ARMV8_OS_ANDROID" ]

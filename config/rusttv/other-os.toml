@@ -1,0 +1,4 @@
+# The launcher's Power panel offers to restart into this system.
+# Installed to /etc/rusttv/other-os.toml (root-owned: it names a command).
+label = "Restart into Android"
+command = ["systemctl", "start", "--no-block", "hy320f-to-android.service"]

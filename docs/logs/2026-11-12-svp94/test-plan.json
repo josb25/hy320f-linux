@@ -1,0 +1,78 @@
+{
+  "purpose": "Prepared decoded-NV12 test; HDMI observer remains disabled",
+  "state": "FLASHED AND TESTED 2026-11-12; subsequently rebooted to stock Android",
+  "writes": {
+    "boot_b": "boot-hy320f-arm64.img",
+    "vendor_boot_b": "vendor_boot-hy320f-arm64.img",
+    "init_boot_b": "init_boot-hy320f-arm64.img",
+    "misc": "misc-one-shot.bin"
+  },
+  "prechecks": {
+    "is-userspace": "yes",
+    "product": "adt3",
+    "current-slot": "a",
+    "snapshot-update-status": "none"
+  },
+  "kernel_version": "#define UTS_VERSION \"#94 SMP PREEMPT Wed Nov 11 19:26:17 CET 2026\"",
+  "restore_misc": "/mnt/c/Tech/hy320f-mainline/work/misc/misc4k.bin",
+  "fallback": "one boot of B; successful stock A remains next-boot fallback",
+  "images": {
+    "boot-hy320f-arm64.img": {
+      "bytes": 30568448,
+      "sha256": "433e76220bea928b5b2104bc90b55d448b34598c8fbb85a0652db4596a78ab9a"
+    },
+    "vendor_boot-hy320f-arm64.img": {
+      "bytes": 18432,
+      "sha256": "4085f74b6ee456640ba0e3536b0adac60dc813bb41cefee71d4da6d73e7fbe92"
+    },
+    "init_boot-hy320f-arm64.img": {
+      "bytes": 8192,
+      "sha256": "2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67"
+    },
+    "misc-one-shot.bin": {
+      "bytes": 4096,
+      "sha256": "45c9ca5e35520e80546a7a383c3de21c68b6658f9eaf73eec4128f4781a07ebc"
+    },
+    "Image": {
+      "bytes": 30562312,
+      "sha256": "204c227acf79bf883e72b791b2854885fc18ff593000548c0b93d1dfb83d9891"
+    },
+    "sun50i-h726-hy320f.dtb": {
+      "bytes": 10174,
+      "sha256": "99a5f06b326662cc26cca41281e3c9184a5699d4553933afac2e3a551f9a48c8"
+    },
+    "config": {
+      "bytes": 164379,
+      "sha256": "882b5edabab80c8f1bf2c0040174430f37b1ff4d19a672e4e599d4caaf131ff9"
+    },
+    "nv12-plane": {
+      "bytes": 72896,
+      "sha256": "5400fa7f057e5114899aee8f910368b4fa2c086ddce962f6123867a7231255bb"
+    },
+    "svp-video": {
+      "bytes": 75160,
+      "sha256": "7748e999f668e50738c999c9962b9823f0bc71bd075b1fc40cae4b391254dfbf"
+    },
+    "drm-decode-probe": {
+      "bytes": 72512,
+      "sha256": "7d2869ce513f790a7c817020ba20f7ababe819081a4a9ead72e2687749dc1054"
+    },
+    "run-kms.py": {
+      "bytes": 2738,
+      "sha256": "37c2dffd2a3c4f87072156ce9dfa84884cd8ab71f45152f7885fbc0d0b5c20cf"
+    }
+  },
+  "tests": [
+    "Default 40 ms hold: original pattern, atomic rejection checks, UI restoration",
+    "Offscreen direct DMA-BUF import before any decoded-video scanout",
+    "Supervised 100-frame explicit BT.709-limited SDR playback, copy then direct if accepted",
+    "HDMI observer remains disabled; stock HDMI observations are a separate attended step"
+  ],
+  "limits": [
+    "Contiguous Cedrus allocation is opt-in, costs CMA and is not hardware-tested",
+    "No verified HDMI bring-up or capture backend",
+    "Shorter video hold and actual IRQ retirement remain unvalidated"
+  ],
+  "device_flash": "All four writes OKAY 2026-11-12 12:02:47..49 Europe/Berlin",
+  "hardware_test": "PASS on #94: atomic pattern checks, visual pattern/RGB restore, 100-frame HEVC SDR staged and direct scanout; original VT restored"
+}

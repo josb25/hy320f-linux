@@ -1,0 +1,6 @@
+
+~ # uname -a; cat /proc/cmdline; date
+Linux (none) 6.18.62 #114 SMP PREEMPT Fri Nov 13 11:02:30 CET 2026 aarch64 GNU/Linux
+console=ttyS0,115200 console=tty0 fbcon=font:TER16x32 earlycon=uart8250,mmio32,0x02600000 keep_bootcon clk_ignore_unused loglevel=8 rdinit=/init h726_hdmi_mcu.allow_tx=1 h726_hdmi_mcu.allow_control=0
+Thu Jan  1 00:06:54 UTC 1970
+~ # [6n

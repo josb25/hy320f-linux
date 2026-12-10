@@ -1,0 +1,17 @@
+All installed test hashes match
+contiguous_capture=Y
+mode=prepare (no scanout changes) path=CPU NV12 staging max_frames=100; hardware decode required
+first staged visible NV12 md5=5151683e619eea59f6a02858481a32ef
+DRM format=NV12 modifier=0x0000000000000000 trc=16 primaries=9 colorspace=9 range=1
+hardware frame: 1920x1080 DRM PRIME, object bytes=3916800, pitch=1920, UV offset=2088960
+frames=25 elapsed=0.675 s
+frames=50 elapsed=1.341 s
+frames=75 elapsed=2.004 s
+frames=100 elapsed=2.667 s
+frames=100 wall=3.215 s cpu=2.857 s sample_hash=8a6261e89fd69600 result=0
+[AVHWFramesContext @ 0xaaaabad69c20] Using V4L2 media driver cedrus (6.18.62) for S265
+
+OFFSCREEN_PREPARE_EXIT=0
+enabled=1 active=0 vblank=timer hold_ms=40
+commits=0 last_update_ns=0 afbd_counter_before=0 after=0
+

@@ -1,0 +1,6 @@
+enabled=1 active=0 vblank=timer hold_ms=40
+commits=304 last_update_ns=40256111 afbd_counter_before=2286 after=2289
+tty1
+MemAvailable:     387168 kB
+CmaTotal:         327680 kB
+CmaFree:           48860 kB

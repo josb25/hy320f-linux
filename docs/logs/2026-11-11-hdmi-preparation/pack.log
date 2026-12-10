@@ -1,0 +1,5 @@
+vendor_boot v4 page=2048 kernel_addr=0x42000000 ramdisk_addr=0x44100000 dtb_addr=0x44000000 dtb=10174 name=b'hy320f-arm64' cmdline=b''
+boot kernel_size=30562312 blob=[0x40007000, 0x41d2e000)
+433e76220bea928b5b2104bc90b55d448b34598c8fbb85a0652db4596a78ab9a  /mnt/c/Tech/hy320f-mainline/out/svp-next/boot-hy320f-arm64.img
+4085f74b6ee456640ba0e3536b0adac60dc813bb41cefee71d4da6d73e7fbe92  /mnt/c/Tech/hy320f-mainline/out/svp-next/vendor_boot-hy320f-arm64.img
+2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67  /mnt/c/Tech/hy320f-mainline/out/svp-next/init_boot-hy320f-arm64.img

@@ -1,0 +1,232 @@
+{
+  "kernel": "6.18.62 #114",
+  "renderer": "Mali-G31 MC1 (Panfrost)",
+  "size": [
+    1920,
+    1080
+  ],
+  "order": [
+    "analytic",
+    "lut",
+    "lut",
+    "analytic"
+  ],
+  "runs": [
+    {
+      "decode": "v4l2request",
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 9.247449211000003,
+      "cpu_seconds": 1.8684859999999999,
+      "requested_frames": 24,
+      "variant": "reference",
+      "bt2390_lut_created": false,
+      "framedrop_enabled": false,
+      "untimed": true,
+      "major_faults": 2863,
+      "minor_faults": 15408,
+      "peak_sampled_rss_kib": 126468,
+      "peak_sampled_swap_kib": 32492,
+      "hardware_decoder_confirmed": true,
+      "last_properties": {
+        "playback-time": 0.958333,
+        "frame-drop-count": 0,
+        "decoder-frame-drop-count": 0
+      },
+      "gpu_passes": [
+        {
+          "name": "map frame (hwdec)",
+          "samples": 15,
+          "median_ms": 0.000833
+        },
+        {
+          "name": "cscale=lanczos (chroma)",
+          "samples": 16,
+          "median_ms": 4.8186665
+        },
+        {
+          "name": "lanczos second pass",
+          "samples": 16,
+          "median_ms": 15.700562
+        },
+        {
+          "name": "combining planes + color conversion",
+          "samples": 16,
+          "median_ms": 9.2195415
+        },
+        {
+          "name": "scale=bilinear (rgb) + output to screen",
+          "samples": 15,
+          "median_ms": 204.457166
+        },
+        {
+          "name": "drawing osd",
+          "samples": 16,
+          "median_ms": 0.0002495
+        }
+      ]
+    },
+    {
+      "decode": "v4l2request",
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 6.41763405499978,
+      "cpu_seconds": 1.410411,
+      "requested_frames": 24,
+      "variant": "bt2390-lut",
+      "bt2390_lut_created": true,
+      "framedrop_enabled": false,
+      "untimed": true,
+      "major_faults": 64,
+      "minor_faults": 4958,
+      "peak_sampled_rss_kib": 143744,
+      "peak_sampled_swap_kib": 0,
+      "hardware_decoder_confirmed": true,
+      "last_properties": {
+        "playback-time": 0.958333,
+        "frame-drop-count": 0,
+        "decoder-frame-drop-count": 0
+      },
+      "gpu_passes": [
+        {
+          "name": "map frame (hwdec)",
+          "samples": 15,
+          "median_ms": 0.00075
+        },
+        {
+          "name": "cscale=lanczos (chroma)",
+          "samples": 16,
+          "median_ms": 4.799583
+        },
+        {
+          "name": "lanczos second pass",
+          "samples": 16,
+          "median_ms": 15.8612915
+        },
+        {
+          "name": "combining planes + color conversion",
+          "samples": 16,
+          "median_ms": 9.203875
+        },
+        {
+          "name": "scale=bilinear (rgb) + output to screen",
+          "samples": 15,
+          "median_ms": 119.305708
+        },
+        {
+          "name": "drawing osd",
+          "samples": 16,
+          "median_ms": 0.000333
+        }
+      ]
+    },
+    {
+      "decode": "v4l2request",
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 7.005282866000016,
+      "cpu_seconds": 1.9032559999999998,
+      "requested_frames": 24,
+      "variant": "bt2390-lut",
+      "bt2390_lut_created": true,
+      "framedrop_enabled": false,
+      "untimed": true,
+      "major_faults": 1302,
+      "minor_faults": 7737,
+      "peak_sampled_rss_kib": 137840,
+      "peak_sampled_swap_kib": 18064,
+      "hardware_decoder_confirmed": true,
+      "last_properties": {
+        "playback-time": 0.958333,
+        "frame-drop-count": 0,
+        "decoder-frame-drop-count": 0
+      },
+      "gpu_passes": [
+        {
+          "name": "map frame (hwdec)",
+          "samples": 15,
+          "median_ms": 0.00075
+        },
+        {
+          "name": "cscale=lanczos (chroma)",
+          "samples": 16,
+          "median_ms": 4.6396875
+        },
+        {
+          "name": "lanczos second pass",
+          "samples": 16,
+          "median_ms": 15.603354
+        },
+        {
+          "name": "combining planes + color conversion",
+          "samples": 16,
+          "median_ms": 8.727416
+        },
+        {
+          "name": "scale=bilinear (rgb) + output to screen",
+          "samples": 15,
+          "median_ms": 119.290958
+        },
+        {
+          "name": "drawing osd",
+          "samples": 16,
+          "median_ms": 0.000333
+        }
+      ]
+    },
+    {
+      "decode": "v4l2request",
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 8.160961555000085,
+      "cpu_seconds": 1.4914230000000002,
+      "requested_frames": 24,
+      "variant": "reference",
+      "bt2390_lut_created": false,
+      "framedrop_enabled": false,
+      "untimed": true,
+      "major_faults": 1444,
+      "minor_faults": 7740,
+      "peak_sampled_rss_kib": 134276,
+      "peak_sampled_swap_kib": 12880,
+      "hardware_decoder_confirmed": true,
+      "last_properties": {
+        "playback-time": 0.958333,
+        "frame-drop-count": 0,
+        "decoder-frame-drop-count": 0
+      },
+      "gpu_passes": [
+        {
+          "name": "map frame (hwdec)",
+          "samples": 15,
+          "median_ms": 0.000625
+        },
+        {
+          "name": "cscale=lanczos (chroma)",
+          "samples": 16,
+          "median_ms": 4.735104
+        },
+        {
+          "name": "lanczos second pass",
+          "samples": 16,
+          "median_ms": 16.062833
+        },
+        {
+          "name": "combining planes + color conversion",
+          "samples": 16,
+          "median_ms": 8.9967495
+        },
+        {
+          "name": "scale=bilinear (rgb) + output to screen",
+          "samples": 15,
+          "median_ms": 204.5305
+        },
+        {
+          "name": "drawing osd",
+          "samples": 16,
+          "median_ms": 0.000416
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "purpose": "Supervised H726 MCU handoff and one EDID read request; no HDMI video yet",
+  "state": "PREPARED ONLY; fresh flash approval and operator needed",
+  "writes": {
+    "boot_b": "boot-hy320f-arm64.img",
+    "vendor_boot_b": "vendor_boot-hy320f-arm64.img",
+    "init_boot_b": "init_boot-hy320f-arm64.img",
+    "misc": "misc-one-shot.bin"
+  },
+  "images": {
+    "boot-hy320f-arm64.img": {
+      "bytes": 30633984,
+      "sha256": "4f3cb9b5774dda1988e098d6cf2d67a49595f39030d4fd83ca097aaf01f1dcaa"
+    },
+    "vendor_boot-hy320f-arm64.img": {
+      "bytes": 20480,
+      "sha256": "530995d8529b0f329f2e1cb52f87402eb941d81b7690bb88c13cc1be83507c93"
+    },
+    "init_boot-hy320f-arm64.img": {
+      "bytes": 8192,
+      "sha256": "2e162b75934f8c78e008cb861aa264120ab8807b857c8f9a4e26a2263971ca67"
+    },
+    "misc-one-shot.bin": {
+      "bytes": 4096,
+      "sha256": "45c9ca5e35520e80546a7a383c3de21c68b6658f9eaf73eec4128f4781a07ebc"
+    },
+    "Image": {
+      "bytes": 30627848,
+      "sha256": "9b0a94f0448529b88928b581542a69e58b60af22b63c8dc2320b3da95326cf37"
+    },
+    "sun50i-h726-hy320f.dtb": {
+      "bytes": 10473,
+      "sha256": "1095879c88501f71eff9ae100e410b76a5f56b13028d3faf82ee7c07f12818b6"
+    },
+    "config": {
+      "bytes": 164411,
+      "sha256": "8f48772ffc3255fdc27dd1f8dc5f2ee0b42d1bbd375959ce9526b127d47f34b8"
+    },
+    "mcu-stats": {
+      "bytes": 70816,
+      "sha256": "ad031ca6e17993009c3a21820c0a1cf8ddf3d7f86aa4529709c755a1dab90e47"
+    },
+    "mcu-query": {
+      "bytes": 71336,
+      "sha256": "b2ebd5834cbb4503484b39523e47aa49c174ad74d38a61be55d8ce0419a4027d"
+    },
+    "h726-hdmi-mcu.ko": {
+      "bytes": 118120,
+      "sha256": "35e2302cd0609e4a03fec4ebc9be1dded169230e2776e6d8280f07da2d6bafa9"
+    }
+  },
+  "prechecks": {
+    "is-userspace": "yes",
+    "product": "adt3",
+    "current-slot": "a",
+    "snapshot-update-status": "none"
+  },
+  "kernel_version": "#define UTS_VERSION \"#104 SMP PREEMPT Thu Nov 12 13:52:07 CET 2026\"",
+  "fallback": "one boot B; successful stock A remains next-boot fallback",
+  "restore_misc": "/mnt/c/Tech/hy320f-mainline/work/misc/misc4k.bin",
+  "firmware_basis": [
+    "same projector stock boot chain starts ARISC before Linux",
+    "stock DTS reserves ARM0/ARISC1 FIFO1 for sunxi,cpus-msgbox",
+    "stock kernel wire header and mailbox layout match BSP",
+    "driver checks bus clock/reset state and refuses an enabled FIFO1 IRQ source"
+  ],
+  "hardware_effects": [
+    "experimental shared mailbox bus gate held on; no reset toggles or firmware load",
+    "adopt/drain only FIFO1, enable its ARM receive IRQ; other FIFOs untouched",
+    "transmit opt-in for one explicit 0x0315 EDID read request on port2",
+    "HPD/EDID writes, CEC, GPIO and power commands blocked"
+  ],
+  "procedure": [
+    "Confirm normal RGB desktop and kernel version",
+    "Inspect probe result and cached stats; stop on unexpected ownership/reset/IRQ state",
+    "Verify TX_ALLOWED and absence of CONTROL_ALLOWED/DEAD/RX_FAULT/TX_POISONED",
+    "Run mcu-query 2 with a new private output filename once; wait at most 3 seconds",
+    "Save records/counters/logs; no retries after partial-send poison or missing reply",
+    "No further commands or firmware changes without reviewing the result"
+  ],
+  "limits": [
+    "transport runtime untested; this test does not provide HDMI video",
+    "outgoing port2 mapping, reply correlation/reassembly and peer firmware readiness are experimental",
+    "no source EDID or HPD change is proposed"
+  ]
+}

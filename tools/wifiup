@@ -1,0 +1,54 @@
+#!/bin/sh
+# HY320F: power up the AIC8800D80 Wi-Fi module on SDIO (mmc1, 0x4021000)
+# and load its out-of-tree driver. Works in the initramfs (busybox) and in
+# Debian (needs busybox for devmem). There is no H726 pinctrl/GPIO driver
+# yet, so pins and WL_REG_ON are set through the PIO registers directly.
+#
+# PIO layout (measured 2026-11-10): bank stride 0x30, cfg 4 bits/pin at
+# +0x00.., data at +0x10, pull 2 bits/pin at +0x24.. (01 = pull-up).
+# sdc1 = PG0-5 function 4 (found by trial 2026-11-10; NOT 2 as on
+# A523/H616), pull-up, vendor drive 40/30; rfkill
+# wlan_regon = r_pio PM1, wlan_hostwake = PM0 (unused: in-band SDIO IRQ).
+MODDIR=${MODDIR:-/lib/modules/$(uname -r)/extra}
+FW=${FW:-/lib/firmware/aic8800D80}
+LOG=${LOG:-/tmp/wifiup.log}
+
+dm() { if command -v devmem >/dev/null 2>&1; then devmem "$@"; else busybox devmem "$@"; fi; }
+setbits() { v=$(dm $1 32); dm $1 32 $(( (v & ~$2) | $3 )); }
+say() { echo "[wifi] $*"; echo "[wifi] $*" >> "$LOG"; }
+
+say "PG cfg0 before $(dm 0x02000120 32), PM cfg0 $(dm 0x07022030 32)"
+setbits 0x02000120 0x00ffffff 0x00444444   # PG0-5 -> sdc1 (mux 4)
+setbits 0x02000144 0x00000fff 0x00000555   # PG0-5 pull-up
+setbits 0x02000134 0x00ffffff 0x00112113   # drive: PG0 3, PG3 2, rest 1
+setbits 0x07022030 0xf00f0 0x10010          # PM1 (WL_REG_ON), PM4 (BT_RST) out
+setbits 0x07022040 0x10 0x10                # BT reset released
+say "PG cfg0 $(dm 0x02000120 32) pull $(dm 0x02000144 32) drv $(dm 0x02000134 32), PM cfg0 $(dm 0x07022030 32)"
+
+# Power-cycle the module and rescan: the card was unpowered/unmuxed when
+# mmc1 probed at boot. Detection was flaky in the first live test, so retry.
+P=/sys/bus/platform/drivers/sunxi-mmc
+t=0
+while [ $t -lt 6 ]; do
+	t=$((t+1))
+	setbits 0x07022040 0x2 0x0; sleep 1        # WL_REG_ON low
+	setbits 0x07022040 0x2 0x2; sleep 1        # WL_REG_ON high
+	[ -e /sys/bus/platform/devices/4021000.mmc/driver ] && echo 4021000.mmc > $P/unbind
+	echo 4021000.mmc > $P/bind
+	i=0; while [ $i -lt 4 ] && ! ls /sys/bus/sdio/devices/* >/dev/null 2>&1; do sleep 1; i=$((i+1)); done
+	ls /sys/bus/sdio/devices/* >/dev/null 2>&1 && break
+	say "try $t: no SDIO card"
+done
+for d in /sys/bus/sdio/devices/*; do
+	[ -e "$d" ] && say "sdio ${d##*/}: vendor $(cat $d/vendor) device $(cat $d/device)"
+done
+ls /sys/bus/sdio/devices/* >/dev/null 2>&1 || { say "no SDIO card found"; dmesg | grep -i mmc | tail -8 >> "$LOG"; exit 1; }
+
+grep -q '^aic8800_bsp ' /proc/modules || insmod $MODDIR/aic8800_bsp.ko aic_fw_path=$FW || exit 1
+grep -q '^aic8800_fdrv ' /proc/modules || insmod $MODDIR/aic8800_fdrv.ko aicwf_dbg_level=3 || exit 1
+i=0; while [ $i -lt 15 ] && [ ! -e /sys/class/net/wlan0 ]; do sleep 1; i=$((i+1)); done
+if [ -e /sys/class/net/wlan0 ]; then
+	say "wlan0 up: $(cat /sys/class/net/wlan0/address)"
+else
+	say "no wlan0"; dmesg | grep -iE 'aic|rwnx|sdio|mmc1' | tail -20 >> "$LOG"; exit 1
+fi

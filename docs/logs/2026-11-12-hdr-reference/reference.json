@@ -1,0 +1,26 @@
+{
+  "offline_only": true,
+  "displayed_on_projector": false,
+  "algorithm": "Mobius, FFmpeg/zimg float linear-light pipeline",
+  "nominal_sdr_nits": 100,
+  "source_peak_nits": 1000,
+  "gray_y_limited": [
+    16,
+    28,
+    48,
+    100,
+    201,
+    218,
+    228,
+    235
+  ],
+  "limits": [
+    "comparison only; different curve/gamut/gamma from vendor SVP",
+    "no projector luminance calibration or SVP correctness established"
+  ],
+  "sha256": {
+    "ffmpeg-version.txt": "b241942a091ee91966e5b04017a34f1f2a3bcfb1cf80a195e274db03874459d9",
+    "sdr-mobius-nominal100.png": "fe7c73ea566ade24f3fc9879df53df4758c8197a2b69bc106fb6d3601752a112",
+    "sdr-mobius-nominal100.yuv": "edc191b7f4f7c2e031688d8df92d82e64507863074204463617a9ec41d7fd0d0"
+  }
+}

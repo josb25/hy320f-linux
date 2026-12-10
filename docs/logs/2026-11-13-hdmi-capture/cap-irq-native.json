@@ -1,0 +1,32 @@
+{
+  "result": "PASS",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "cases": 384,
+  "io_failure_positions": 11,
+  "case_results_sha256": "bf012b7ab15f92c22adebc435c24bb67598ef54b83ab1ef9332957a6faade81b",
+  "source_sha256": {
+    "work/android-vendor/vs-display.ko": "895a8fad24bb71735b87d6dca5dba1b1ce46168e620e4183b99b3920594c03da",
+    "tools/hdmi/test-cap-irq.c": "eff8e404bc01374f777036f8e7b4ac7911b9f426141b704ca334ed8ba40ce29b",
+    "kernel/drivers/media/platform/sunxi/hdmirx/h726-cap-irq.h": "30105661cf46523828c8c67d893ba04f6d83f461bca694ae2c4d080266a9db8e",
+    "tools/hdmi/check-cap-irq-native.py": "e53301be37e6e87f759e48d903d33a374bf16be0099d3e20d13698e0ec709bea"
+  },
+  "limits": [
+    "Native IDs 0..4 have no validated frame-completion meaning.",
+    "IRQ acknowledgement requires powered exclusive capture ownership.",
+    "No DMA setup, Linux buffer completion, source-loss recovery or display retirement."
+  ],
+  "native_event_labels": [
+    "kDpIrqId_Cap_VDE",
+    "kDpIrqId_Cap_VS",
+    "kDpIrqId_Cap_ModeChange",
+    "kDpIrqId_Cap_VdeOut",
+    "kDpIrqId_Cap_VSOut"
+  ],
+  "label_source": {
+    "library": "lib_dp_irq.so",
+    "sha256": "d770a203506840271e44afd49360450ebc4437bff8708fb52532b2371b467078",
+    "lookup": "0x2a40",
+    "table": "0x3bf4"
+  }
+}

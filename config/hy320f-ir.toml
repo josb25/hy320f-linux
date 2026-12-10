@@ -1,0 +1,23 @@
+# HY320F stock IR remote: NEC, address 0x02 (recorded 2026-11-10 with
+# ir-keytable -t). Installed as /etc/rc_keymaps/hy320f.toml; loaded for the
+# sunxi-ir receiver through /etc/rc_maps.cfg.
+[[protocols]]
+name = "hy320f"
+protocol = "nec"
+variant = "nec"
+[protocols.scancodes]
+0x209 = "KEY_UP"
+0x201 = "KEY_DOWN"
+0x20a = "KEY_LEFT"
+0x208 = "KEY_RIGHT"
+0x20b = "KEY_ENTER"
+0x21f = "KEY_ESC"   # Back (Bigscreen uses Escape)
+0x20d = "KEY_HOMEPAGE"
+0x21e = "KEY_MENU"
+0x215 = "KEY_VOLUMEUP"
+0x211 = "KEY_VOLUMEDOWN"
+0x202 = "KEY_MUTE"
+0x21d = "KEY_POWER"
+0x266 = "KEY_VOICECOMMAND"
+0x250 = "KEY_PROG3"  # focus left (labwc: XF86Launch3, hy320f-focus)
+0x251 = "KEY_PROG4"  # focus right (XF86Launch4)

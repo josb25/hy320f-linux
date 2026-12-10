@@ -1,0 +1,1043 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/*
+ * Magcubic HY320F projector, Allwinner H726 (sun50iw15p1) - AArch64 bring-up.
+ *
+ * Minimal first-boot tree: CPUs, PSCI, GIC, arch timer, memory, the main CCU
+ * and UART0. Values come from this unit's live device tree
+ * (/proc/device-tree capture of 2026-11-06) unless noted.
+ *
+ * This DTB is loaded from vendor_boot by the stock U-Boot, which applies its
+ * own memory / reserved-memory fixups before entering the kernel via BL31
+ * (SMC 0x8000ff04, AArch64 EL1, x0 = DTB). The explicit reservations below
+ * are a conservative safety net in case those fixups are absent.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/clock/sun50i-h726-ccu.h>
+#include <dt-bindings/reset/sun50i-h726-ccu.h>
+#include <dt-bindings/clock/sun55i-a523-r-ccu.h>
+#include <dt-bindings/reset/sun55i-a523-r-ccu.h>
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	model = "Magcubic HY320F (H726)";
+	compatible = "magcubic,hy320f", "allwinner,sun50i-h726";
+	interrupt-parent = <&gic>;
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+	};
+
+	chosen {
+		/* ranges is required: without it Linux cannot translate the
+		 * framebuffer reg ("no ranges; cannot translate") and simplefb
+		 * fails with "No memory resource". */
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		stdout-path = "serial0:115200n8";
+
+		/* U-Boot splash buffer from live DT /soc/fastlogo
+		 * "7a53c000,780,438,20,1e00,...": 1920x1080, 32 bpp, stride 0x1e00,
+		 * inside the no-map 0x79000000 window. */
+		framebuffer@7a53c000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0x7a53c000 0x0 0x7e9000>;
+			width = <1920>;
+			height = <1080>;
+			stride = <7680>;
+			format = "a8r8g8b8";
+		};
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-a53";
+			device_type = "cpu";
+			reg = <0x0>;
+			enable-method = "psci";
+			clocks = <&ccu CLK_PLL_CPU>;
+			clock-names = "cpu";
+			cpu-supply = <&reg_dcdc2>;
+			operating-points-v2 = <&cpu_opp_table>;
+			#cooling-cells = <2>;
+		};
+
+		cpu1: cpu@1 {
+			compatible = "arm,cortex-a53";
+			device_type = "cpu";
+			reg = <0x1>;
+			enable-method = "psci";
+			clocks = <&ccu CLK_PLL_CPU>;
+			clock-names = "cpu";
+			operating-points-v2 = <&cpu_opp_table>;
+			#cooling-cells = <2>;
+		};
+
+		cpu2: cpu@2 {
+			compatible = "arm,cortex-a53";
+			device_type = "cpu";
+			reg = <0x2>;
+			enable-method = "psci";
+			clocks = <&ccu CLK_PLL_CPU>;
+			clock-names = "cpu";
+			operating-points-v2 = <&cpu_opp_table>;
+			#cooling-cells = <2>;
+		};
+
+		cpu3: cpu@3 {
+			compatible = "arm,cortex-a53";
+			device_type = "cpu";
+			reg = <0x3>;
+			enable-method = "psci";
+			clocks = <&ccu CLK_PLL_CPU>;
+			clock-names = "cpu";
+			operating-points-v2 = <&cpu_opp_table>;
+			#cooling-cells = <2>;
+		};
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x40000000>;	/* 1 GiB; U-Boot fixes up */
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* BL31 (live DT) and OP-TEE (0x48600000 per boot0 log) */
+		secure@48000000 {
+			reg = <0x0 0x48000000 0x0 0x00c00000>;
+			no-map;
+		};
+
+		/*
+		 * Bootloader splash framebuffer and secure buffers sit in this
+		 * window on the H726 family (0x7a1f1000.. on a 720p unit; larger
+		 * for this 1080p panel). Reserve the whole window until the
+		 * U-Boot memreserve list for this unit has been captured.
+		 */
+		fw@79000000 {
+			reg = <0x0 0x79000000 0x0 0x03000000>;
+			no-map;
+		};
+
+		/*
+		 * Ring of the MSP playback PCM. The audio bridge (IOMMU master 6,
+		 * left in bypass) takes A[27:4] per stream and one A[31:28]
+		 * nibble; 0x50000000 also keeps A[27:24] clear, which an earlier
+		 * reading of those registers asked for (docs/hdmi-audio.md).
+		 */
+		msp_ring: msp-ring@50000000 {
+			compatible = "shared-dma-pool";
+			reg = <0x0 0x50000000 0x0 0x10000>;
+			no-map;
+		};
+	};
+
+	/* Board 3.3 V rail (always on; feeds eMMC VCC). Lets the MMC core
+	 * derive an OCR mask; nothing is switched. */
+	reg_vcc3v3: regulator-vcc3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	/*
+	 * 5 V for the USB-A socket (USB0), switched by PL3 (vendor
+	 * cam-usb-power-gpio). Android keeps it on, PC or not. The kernel
+	 * must own this pin: since 6.18 the sunxi GPIO driver writes a shadow
+	 * of each bank's data register that is seeded at probe. A PL3 set
+	 * behind its back (devmem) is wiped by the next write to any PL pin,
+	 * e.g. the codec PA on PL2, which cut power to the SD root.
+	 */
+	reg_usb0_vbus: regulator-usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&r_pio 0 3 GPIO_ACTIVE_HIGH>; /* PL3 */
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	/*
+	 * LED brightness (vendor pwm-backlight node "tv": PWM0, 100 us period).
+	 * Below about 5 % the LED goes dark, 30 % looks almost like full, so
+	 * the levels start at 5 % and follow a gamma 2.5 curve.
+	 */
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm 0 100000 0>;
+		brightness-levels = <50 51 53 58 67 80 97 119 146 179 218
+				     263 315 374 439 513 594 683 780 886 1000>;
+		default-brightness-level = <20>;
+	};
+
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		arm,no-tick-in-suspend;
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
+	};
+
+	osc24M: osc24M-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <24000000>;
+		clock-output-names = "osc24M";
+	};
+
+	/*
+	 * Vendor cluster-opp-table, column opp-microvolt-vf0200: this unit's
+	 * SID speed bin (0x3006230 bits [23:16] = 0x02). Another bin needs
+	 * other voltages, so check the SID before reusing this table.
+	 * 1512/1608 MHz are boost OPPs (off until
+	 * /sys/devices/system/cpu/cpufreq/boost = 1) while there is no
+	 * thermal sensor driver; the stock kernel throttles at 80 C.
+	 */
+	cpu_opp_table: opp-table-cpu {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-480000000 {
+			opp-hz = /bits/ 64 <480000000>;
+			opp-microvolt = <900000 900000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-720000000 {
+			opp-hz = /bits/ 64 <720000000>;
+			opp-microvolt = <900000 900000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-1128000000 {
+			opp-hz = /bits/ 64 <1128000000>;
+			opp-microvolt = <900000 900000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-1200000000 {
+			opp-hz = /bits/ 64 <1200000000>;
+			opp-microvolt = <900000 900000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-1272000000 {
+			opp-hz = /bits/ 64 <1272000000>;
+			opp-microvolt = <920000 920000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-1392000000 {
+			opp-hz = /bits/ 64 <1392000000>;
+			opp-microvolt = <980000 980000 1100000>;
+			clock-latency-ns = <1500000>;
+		};
+
+		opp-1512000000 {
+			opp-hz = /bits/ 64 <1512000000>;
+			opp-microvolt = <1040000 1040000 1100000>;
+			clock-latency-ns = <1500000>;
+			turbo-mode;
+		};
+
+		opp-1608000000 {
+			opp-hz = /bits/ 64 <1608000000>;
+			opp-microvolt = <1100000 1100000 1100000>;
+			clock-latency-ns = <1500000>;
+			turbo-mode;
+		};
+	};
+
+	gpu_opp_table: opp-table-gpu {
+		compatible = "operating-points-v2";
+
+		/*
+		 * Fixed 600 MHz, as kbase runs it in Android. The vendor OPPs
+		 * (600/400/300/200 MHz) all use the same 900 mV, so lower steps
+		 * save little. Switching the PLL_GPU post-divider P0 at runtime
+		 * (devfreq, 600/450/300/225 MHz) hung the SoC (2026-11-10).
+		 */
+		opp-600000000 {
+			opp-hz = /bits/ 64 <600000000>;
+		};
+	};
+
+	/* Internal RC oscillator (nominal 16 MHz); only a parent name for
+	 * the R-CCU here, nothing on this board runs from it. */
+	iosc: iosc-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <16000000>;
+		clock-output-names = "iosc";
+	};
+
+	thermal-zones {
+		cpu-thermal {
+			polling-delay-passive = <100>;
+			polling-delay = <1000>;
+			thermal-sensors = <&ths 0>;
+
+			trips {
+				cpu_alert: cpu-alert {
+					temperature = <80000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				cpu_crit: cpu-crit {
+					temperature = <110000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&cpu_alert>;
+					cooling-device = <&cpu0 (~0) (~0)>,
+							 <&cpu1 (~0) (~0)>,
+							 <&cpu2 (~0) (~0)>,
+							 <&cpu3 (~0) (~0)>;
+				};
+			};
+		};
+
+		gpu-thermal {
+			polling-delay-passive = <100>;
+			polling-delay = <1000>;
+			thermal-sensors = <&ths 1>;
+
+			trips {
+				gpu_alert: gpu-alert {
+					temperature = <85000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				gpu_crit: gpu-crit {
+					temperature = <110000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&gpu_alert>;
+					cooling-device = <&gpu (~0) (~0)>;
+				};
+			};
+		};
+	};
+
+	osc32k: osc32k-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+		clock-output-names = "osc32k";
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x0 0x0 0x0 0x40000000>;
+
+		/*
+		 * Main PIO (banks PB..PH, 0x30 bank stride). Vendor
+		 * "allwinner,sun50iw15-pinctrl", SPI 54..60 (7 EINT banks).
+		 * No vcc-p*-supply properties on purpose so the driver never
+		 * rewrites bank I/O bias voltages (Bank G runs at 1.8 V).
+		 */
+		pio: pinctrl@2000000 {
+			compatible = "allwinner,sun50i-h726-pinctrl";
+			reg = <0x02000000 0x600>;
+			interrupts = <GIC_SPI 54 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 55 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 56 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 57 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 58 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 59 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 60 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_APB0>, <&osc24M>, <&osc32k>;
+			clock-names = "apb", "hosc", "losc";
+			gpio-controller;
+			#gpio-cells = <3>;
+			interrupt-controller;
+			#interrupt-cells = <3>;
+
+			mmc1_pins: mmc1-pins {
+				pins = "PG0", "PG1", "PG2", "PG3", "PG4", "PG5";
+				allwinner,pinmux = <4>;
+				function = "mmc1";
+				drive-strength = <30>;
+				bias-pull-up;
+			};
+
+			uart1_pins: uart1-pins {
+				pins = "PG6", "PG7", "PG8", "PG9";
+				allwinner,pinmux = <2>;
+				function = "uart1";
+				bias-pull-up;
+			};
+
+			i2c1_pins: i2c1-pins {
+				pins = "PH2", "PH3";
+				allwinner,pinmux = <5>;
+				function = "i2c1";
+				drive-strength = <10>;
+				bias-pull-up;
+			};
+		};
+
+		/* CCMU base per Allwinner sun50iw15p1 headers and live DT reg */
+		ccu: clock-controller@2001000 {
+			compatible = "allwinner,sun50i-h726-ccu";
+			reg = <0x02001000 0x1000>;
+			clocks = <&osc24M>, <&osc32k>;
+			clock-names = "hosc", "losc";
+			#clock-cells = <1>;
+			#reset-cells = <1>;
+		};
+
+		gic: interrupt-controller@3400000 {
+			compatible = "arm,gic-400";
+			reg = <0x03401000 0x1000>,
+			      <0x03402000 0x2000>,
+			      <0x03404000 0x2000>,
+			      <0x03406000 0x2000>;
+			interrupts = <GIC_PPI 9 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_HIGH)>;
+			interrupt-controller;
+			#interrupt-cells = <3>;
+		};
+
+		/*
+		 * UART0 (PH0/PH1, muxed by U-Boot). Fixed 24 MHz input as proven
+		 * on the HY300 Ultra H726 port; clocks/resets/pinctrl are added
+		 * once the bus clock rate is confirmed on this unit.
+		 */
+		uart0: serial@2600000 {
+			compatible = "snps,dw-apb-uart";
+			reg = <0x02600000 0x400>;
+			interrupts = <GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>;
+			reg-shift = <2>;
+			reg-io-width = <4>;
+			clock-frequency = <24000000>;
+			status = "okay";
+		};
+
+
+		/*
+		 * USB0 OTG port (the adb port). Same block as the A523
+		 * (musb at 0x4100000, PHY ctrl at +0x400, PMU0 at 0x4101800);
+		 * live DT udc-controller@4100000 uses SPI 32. This is the only
+		 * external USB-A socket (Android switches its role at runtime).
+		 * Dual role: with no ID pin the PHY starts in device mode; host
+		 * mode is selected through musb's sysfs "mode". The socket's 5 V
+		 * is switched by PL3 (vendor cam-usb-power-gpio), see
+		 * docs/usb-console.md.
+		 */
+		usb_otg: usb@4100000 {
+			compatible = "allwinner,sun55i-a523-musb",
+				     "allwinner,sun8i-a33-musb";
+			reg = <0x04100000 0x400>;
+			interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "mc";
+			clocks = <&ccu CLK_BUS_OTG>;
+			resets = <&ccu RST_BUS_OTG>;
+			extcon = <&usbphy 0>;
+			phys = <&usbphy 0>;
+			phy-names = "usb";
+			dr_mode = "otg";
+			status = "okay";
+		};
+
+		/* PHY0 (OTG/adb port) and PHY1 (USB-A host port). USB2 is
+		 * disabled in the vendor DT and left out: the driver stops at
+		 * the first missing usbN_reset. */
+		usbphy: phy@4100400 {
+			compatible = "allwinner,sun55i-a523-usb-phy",
+				     "allwinner,sun20i-d1-usb-phy";
+			reg = <0x04100400 0x100>,
+			      <0x04101800 0x100>,
+			      <0x04200800 0x100>;
+			reg-names = "phy_ctrl", "pmu0", "pmu1";
+			clocks = <&osc24M>, <&osc24M>;
+			clock-names = "usb0_phy", "usb1_phy";
+			resets = <&ccu RST_USB_PHY0>, <&ccu RST_USB_PHY1>;
+			reset-names = "usb0_reset", "usb1_reset";
+			#phy-cells = <1>;
+			status = "okay";
+		};
+
+		/*
+		 * Host controller for the external socket (USB0). The PHY is
+		 * "dual route": in host mode phy-sun4i-usb routes PHY0 away from
+		 * musb to this EHCI0/OHCI0 pair (Android does the same). Live
+		 * DT: ehci0@4101000 SPI 30, ohci0@4101400 SPI 31.
+		 *
+		 * Bound on demand only: if EHCI0/OHCI0 probe at boot, the musb
+		 * gadget never enumerates on the PC (2026-11-10, reproduced with
+		 * and without them). No driver matches these compatibles, so the
+		 * devices stay unbound until /bin/usbhost binds ehci-platform /
+		 * ohci-platform through driver_override; /bin/usbdev unbinds them.
+		 */
+		ehci0: usb@4101000 {
+			compatible = "hy320f,usb0-ehci-on-demand";
+			reg = <0x04101000 0x100>;
+			interrupts = <GIC_SPI 30 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_OHCI0>, <&ccu CLK_BUS_EHCI0>,
+				 <&ccu CLK_USB_OHCI0>;
+			resets = <&ccu RST_BUS_OHCI0>, <&ccu RST_BUS_EHCI0>;
+			phys = <&usbphy 0>;
+			phy-names = "usb";
+			status = "okay";
+		};
+
+		ohci0: usb@4101400 {
+			compatible = "hy320f,usb0-ohci-on-demand";
+			reg = <0x04101400 0x100>;
+			interrupts = <GIC_SPI 31 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_OHCI0>, <&ccu CLK_USB_OHCI0>;
+			resets = <&ccu RST_BUS_OHCI0>;
+			phys = <&usbphy 0>;
+			phy-names = "usb";
+			status = "okay";
+		};
+
+		/*
+		 * Internal USB1 host (not the external socket): live DT ehci1@4200000 (SPI 33) and
+		 * ohci1@4200400 (SPI 34). Its VBUS ("usb1-vbus") is a fixed
+		 * regulator with no GPIO in the vendor DT, i.e. always on.
+		 */
+		ehci1: usb@4200000 {
+			compatible = "allwinner,sun55i-a523-ehci", "generic-ehci";
+			reg = <0x04200000 0x100>;
+			interrupts = <GIC_SPI 33 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_OHCI1>, <&ccu CLK_BUS_EHCI1>,
+				 <&ccu CLK_USB_OHCI1>;
+			resets = <&ccu RST_BUS_OHCI1>, <&ccu RST_BUS_EHCI1>;
+			phys = <&usbphy 1>;
+			phy-names = "usb";
+			status = "okay";
+		};
+
+		ohci1: usb@4200400 {
+			compatible = "allwinner,sun55i-a523-ohci", "generic-ohci";
+			reg = <0x04200400 0x100>;
+			interrupts = <GIC_SPI 34 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_OHCI1>, <&ccu CLK_USB_OHCI1>;
+			resets = <&ccu RST_BUS_OHCI1>;
+			phys = <&usbphy 1>;
+			phy-names = "usb";
+			status = "okay";
+		};
+		/*
+		 * eMMC. Controller version 0x50530 shifts IDMA descriptor
+		 * addresses by 2 (vendor sunxi_mmc.c), which is the D1/A523
+		 * variant, NOT the H6 one (H6/A64 eMMC cfg uses shift 0). The
+		 * A100 eMMC cfg is the mainline match: 13-bit size, shift 2.
+		 * Live DT: sdmmc@4022000, SPI 41, 8-bit, no supply properties.
+		 * No pinctrl-0: U-Boot has already muxed the PC pins. No vqmmc,
+		 * so the bus stays at its boot signalling level and is limited
+		 * to SDR high speed (52 MHz).
+		 */
+		mmc2: mmc@4022000 {
+			compatible = "allwinner,sun50i-a100-emmc";
+			reg = <0x04022000 0x1000>;
+			interrupts = <GIC_SPI 41 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_MMC2>, <&ccu CLK_MMC2>;
+			clock-names = "ahb", "mmc";
+			resets = <&ccu RST_BUS_MMC2>;
+			reset-names = "ahb";
+			bus-width = <8>;
+			non-removable;
+			cap-mmc-highspeed;
+			max-frequency = <52000000>;
+			no-sd;
+			no-sdio;
+			vmmc-supply = <&reg_vcc3v3>;
+			status = "okay";
+		};
+
+		/*
+		 * SDIO for the AIC8800D80 Wi-Fi/BT module (vendor sdc1, live DT
+		 * sdmmc@4021000: SPI 40, 4-bit, 3.3 V signalling, cap-sdio-irq).
+		 * No H726 pinctrl driver yet: /bin/wifiup muxes PG0-5 to sdc1
+		 * (function 2), drives WL_REG_ON (PM1) high and then rebinds
+		 * this controller so the non-removable card is scanned.
+		 */
+		mmc1: mmc@4021000 {
+			compatible = "allwinner,sun50i-a100-mmc";
+			reg = <0x04021000 0x1000>;
+			interrupts = <GIC_SPI 40 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_MMC1>, <&ccu CLK_MMC1>;
+			clock-names = "ahb", "mmc";
+			resets = <&ccu RST_BUS_MMC1>;
+			reset-names = "ahb";
+			pinctrl-names = "default";
+			pinctrl-0 = <&mmc1_pins>;
+			bus-width = <4>;
+			non-removable;
+			cap-sd-highspeed;
+			cap-sdio-irq;
+			keep-power-in-suspend;
+			max-frequency = <50000000>;
+			no-sd;
+			no-mmc;
+			vmmc-supply = <&reg_vcc3v3>;
+			vqmmc-supply = <&reg_vcc3v3>;
+			status = "okay";
+		};
+
+		/*
+		 * Vendor "allwinner,sunxi-pwm-v201", same layout as the D1 PWM.
+		 * Bus gate/reset at CCU 0x7ac as on the A523. PB5 is muxed to
+		 * pwm_0 by the bootloader (there is no PIO driver).
+		 */
+		pwm: pwm@2000c00 {
+			compatible = "allwinner,sun50i-h726-pwm", "allwinner,sun20i-d1-pwm";
+			reg = <0x02000c00 0x400>;
+			interrupts = <GIC_SPI 18 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_PWM>, <&osc24M>, <&ccu CLK_APB0>;
+			clock-names = "bus", "hosc", "apb";
+			resets = <&ccu RST_BUS_PWM>;
+			allwinner,npwms = <10>;
+			#pwm-cells = <3>;
+		};
+
+		/*
+		 * DMA (vendor "dma-v105", SPI 45, 16 channels, 52 requests): the
+		 * H6/H616 generation, mainline's A100 configuration. Bus gate and
+		 * reset 0x70c, MBUS gate 0x804 bit 0.
+		 */
+		dma: dma-controller@3002000 {
+			compatible = "allwinner,sun50i-h726-dma",
+				     "allwinner,sun50i-a100-dma";
+			reg = <0x03002000 0x1000>;
+			interrupts = <GIC_SPI 45 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_DMA>, <&ccu CLK_MBUS_DMA>;
+			clock-names = "bus", "mbus";
+			resets = <&ccu RST_BUS_DMA>;
+			dma-channels = <16>;
+			dma-requests = <52>;
+			#dma-cells = <1>;
+		};
+
+		/*
+		 * Audio codec (vendor codec@2030000 + codec_plat): DAC FIFO at
+		 * +0x20 on DMA request 7. Android feeds the DAC from its audio hub
+		 * over I2S; here the codec's own FIFO is used (checked 2026-11-20:
+		 * PLL_AUDIO + DAC clock on, FIFO samples drain, DAC_CNT counts).
+		 * Line out drives the speaker amplifier, enabled by PL2 high
+		 * (vendor pa-pin-0, 30 ms settle; the driver waits 700 ms).
+		 */
+		codec: codec@2030000 {
+			compatible = "allwinner,sun50i-h726-codec";
+			reg = <0x02030000 0x34c>, <0x02032000 0x7c>;
+			reg-names = "codec", "i2s";
+			clocks = <&ccu CLK_BUS_AUDIO_CODEC>, <&ccu CLK_AUDIO_CODEC_DAC>;
+			clock-names = "apb", "codec";
+			resets = <&ccu RST_BUS_AUDIO_CODEC>;
+			dmas = <&dma 7>;
+			dma-names = "tx";
+			allwinner,pa-gpios = <&r_pio 0 2 GPIO_ACTIVE_HIGH>; /* PL2 */
+			allwinner,audio-routing = "Speaker", "LINEOUT";
+			status = "okay";
+		};
+
+		/*
+		 * MSP audio DSP. The audio bridge (vendor audbrg@203042c, SPI
+		 * 115 bridge and SPI 113 AUDIF) carries the playback PCM into
+		 * the DSP, which mixes it with HDMI and drives the codec's I2S.
+		 */
+		audio_dsp: audio-dsp@6400000 {
+			compatible = "allwinner,sun50i-h726-msp";
+			reg = <0x06400000 0x20>, <0x06406000 0x10>,
+			      <0x06402000 0x90>, <0x06404000 0x394>;
+			reg-names = "mailbox", "audio-top", "audif", "audbrg";
+			interrupts = <GIC_SPI 115 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 113 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "audbrg", "audif";
+			memory-region = <&msp_ring>;
+			firmware-name = "h726/msp-patch.bin";
+			status = "okay";
+		};
+
+		/*
+		 * Bluetooth half of the AIC8800D80: H4 over UART1 (vendor btlpm
+		 * uart_index = 1, pins PG6-9 with RTS/CTS; bt_wake PM2,
+		 * bt_hostwake PM3, reset PM4). No pinctrl driver: /bin/btup muxes
+		 * the pins and runs btattach.
+		 */
+		uart1: serial@2600400 {
+			/* h726-uart: auto RTS/CTS (patches/linux-8250-dw-h726-afce.patch) */
+			compatible = "allwinner,sun50i-h726-uart", "snps,dw-apb-uart";
+			reg = <0x02600400 0x400>;
+			interrupts = <GIC_SPI 1 IRQ_TYPE_LEVEL_HIGH>;
+			reg-shift = <2>;
+			reg-io-width = <4>;
+			clocks = <&ccu CLK_BUS_UART1>;
+			resets = <&ccu RST_BUS_UART1>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart1_pins>;
+			status = "okay";
+		};
+
+		/*
+		 * PRCM / R-CCU: same register layout as the H616 one (IR mod clock
+		 * 0x1c0 = 0x81000000 and IR bus gate/reset 0x1cc = 0x10001 as left
+		 * by U-Boot, measured 2026-11-10), so the mainline H616 driver.
+		 */
+		/*
+		 * PRCM clocks. Same generation as the A523 R-CCU: the vendor DT
+		 * clock users come in A523 register order (r-pwm 0x13c, r-uart
+		 * 0x18c, r-twi 0x19c, r-ppu 0x1ac, r-irrx 0x1c0/0x1cc, ...), and
+		 * IR 0x1c0 = 0x81000000 / 0x1cc = 0x10001 as left by U-Boot.
+		 */
+		r_ccu: clock-controller@7010000 {
+			compatible = "allwinner,sun55i-a523-r-ccu";
+			reg = <0x07010000 0x250>;
+			clocks = <&osc24M>, <&osc32k>, <&iosc>,
+				 <&ccu CLK_PLL_PERIPH0_200M>;
+			clock-names = "hosc", "losc", "iosc", "pll-periph";
+			#clock-cells = <1>;
+			#reset-cells = <1>;
+		};
+
+		/*
+		 * R_PIO (banks PL, PM). Vendor "sun50iw15-r-pinctrl", SPI 149/151.
+		 * Same register layout as the A523 one (bank stride 0x30, data
+		 * 0x10, drive 0x14.., pull 0x24; live PL0/1 pull-up = 0x24 bits 0-3
+		 * = 5). No vcc-pl/pm supplies on purpose: with a known voltage the
+		 * driver rewrites the bank's I/O bias, and PL0/1 carry the PMIC
+		 * I2C. Pins U-Boot set up (R_I2C, IR on PL10) are not claimed.
+		 */
+		r_pio: pinctrl@7022000 {
+			compatible = "allwinner,sun55i-a523-r-pinctrl";
+			reg = <0x07022000 0x600>;
+			interrupts = <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 151 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&r_ccu CLK_R_APB0>, <&osc24M>, <&osc32k>;
+			clock-names = "apb", "hosc", "losc";
+			gpio-controller;
+			#gpio-cells = <3>;
+			interrupt-controller;
+			#interrupt-cells = <3>;
+		};
+
+		/*
+		 * PCK-600 power controller (vendor pck-600@7060000): domain 0 =
+		 * GPU, 1 = VE. Clock/reset = vendor r_ccu 0x10 / 7 = r-ppu 0x1ac.
+		 */
+		pck600: power-controller@7060000 {
+			compatible = "allwinner,sun50i-h726-pck-600";
+			reg = <0x07060000 0x2000>;
+			clocks = <&r_ccu CLK_BUS_R_PPU0>;
+			resets = <&r_ccu RST_BUS_R_PPU0>;
+			#power-domain-cells = <1>;
+		};
+
+		/*
+		 * IOMMU (vendor iommu@2010000, "iommu-v14-sun50iw15", SPI 71). The
+		 * live registers match the H6/H616 layout of the mainline driver
+		 * (version 0x14; reset 0x10, bypass 0x30, TLB enable 0x60). Vendor
+		 * masters: 0 VE, 2 vs-display/vs-osd (AFBD at 0x5600000), 3 tvdisp,
+		 * 4 tvtop. No reset in the vendor DT (optional, patches/
+		 * linux-sun50i-iommu-h726.patch); bus gate CCU 0x7bc bit 0.
+		 * The display behind it can scan out non-contiguous buffers, which
+		 * lets KWin put a fullscreen client buffer on screen directly.
+		 */
+		iommu: iommu@2010000 {
+			compatible = "allwinner,sun50i-h726-iommu",
+				     "allwinner,sun50i-h616-iommu";
+			reg = <0x02010000 0x1000>;
+			interrupts = <GIC_SPI 71 IRQ_TYPE_LEVEL_HIGH>;
+			/* Without this gate register writes are silently dropped. */
+			clocks = <&ccu CLK_BUS_IOMMU>;
+			#iommu-cells = <1>;
+		};
+
+		/*
+		 * NSI interconnect (vendor nsi-controller@2020000). The vendor DT
+		 * gives ve_r/ve (ports 2, 3) priority 2 and tvd_ksc, tvd_dec,
+		 * tvdisp, tvcap and iommu (ports 5-9) priority 3; the boot loader
+		 * leaves all at 0, which starves the TV display path (one-frame
+		 * flashes with HDMI input, docs/hdmi-input.md).
+		 */
+		nsi@2020000 {
+			compatible = "allwinner,sun50i-h726-nsi";
+			reg = <0x02020000 0x10000>;
+			allwinner,port-priorities = <2 2>, <3 2>, <5 3>, <6 3>,
+						    <7 3>, <8 3>, <9 3>;
+		};
+
+		/*
+		 * Video engine, VE3 generation (vendor ve@1c0e000 +
+		 * ve1@1c0e000, docs/ve.md). Driven by the cedar-ve shim for
+		 * libcedarc, not by Cedrus. reg 1 = SYS_CFG (SRAM C/C1 to the
+		 * VE). VE0/VE1 are IOMMU masters 0/1 and translated, as on the
+		 * vendor kernel; buffers come in as dma-bufs.
+		 */
+		ve: video-engine@1c0e000 {
+			compatible = "allwinner,sunxi-cedar-ve";
+			reg = <0x01c0e000 0x1000>, <0x03000000 0x10>;
+			interrupts = <GIC_SPI 75 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_VE>, <&ccu CLK_VE>, <&ccu CLK_MBUS_VE>;
+			clock-names = "bus_ve", "ve", "mbus_ve";
+			assigned-clocks = <&ccu CLK_VE>;
+			assigned-clock-rates = <480000000>;
+			resets = <&ccu RST_BUS_VE>;
+			reset-names = "reset_ve";
+			iommus = <&iommu 0>, <&iommu 1>;
+			power-domains = <&pck600 1>;
+			ve-supply = <&reg_dcdc3>;
+		};
+
+		/*
+		 * Same VE for mainline Cedrus (stateless V4L2): register traces
+		 * of libcedarc show the classic layout (H.264 0x200, HEVC 0x500,
+		 * docs/ve3-regs.md). Shares the interrupt with the cedar shim, so
+		 * only one of sunxi-ve / sunxi-cedrus may be loaded; Cedrus is
+		 * blacklisted on the device and loaded by hand for tests. SRAM
+		 * handover (SYS_CFG) is done by the shim's probe for now.
+		 */
+		video-codec@1c0e000 {
+			compatible = "allwinner,sun50i-h726-video-engine";
+			reg = <0x01c0e000 0x1000>;
+			clocks = <&ccu CLK_BUS_VE>, <&ccu CLK_VE>, <&ccu CLK_MBUS_VE>;
+			clock-names = "ahb", "mod", "ram";
+			resets = <&ccu RST_BUS_VE>;
+			interrupts = <GIC_SPI 75 IRQ_TYPE_LEVEL_HIGH>;
+			iommus = <&iommu 0>, <&iommu 1>;
+			power-domains = <&pck600 1>;
+		};
+
+		/*
+		 * R-TWI0 (vendor twi@7081400, SPI 153, PL0/PL1 "s_twi0", 400 kHz),
+		 * pins already muxed by U-Boot. PMIC: AXP1530 at 0x36, register-
+		 * compatible with the AXP313A; DCDC2 is the vendor cpu-supply.
+		 * DCDC1/3 are fixed (no voltage range, Linux never changes them);
+		 * DCDC2 is the cpufreq supply, limited to 0.90-1.10 V.
+		 */
+		r_i2c0: i2c@7081400 {
+			compatible = "allwinner,sun50i-h726-i2c",
+				     "allwinner,sun8i-v536-i2c",
+				     "allwinner,sun6i-a31-i2c";
+			reg = <0x07081400 0x400>;
+			interrupts = <GIC_SPI 153 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&r_ccu CLK_BUS_R_I2C0>;
+			resets = <&r_ccu RST_BUS_R_I2C0>;
+			clock-frequency = <400000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			pmic: pmic@36 {
+				compatible = "x-powers,axp313a";
+				reg = <0x36>;
+
+				regulators {
+					reg_dcdc1: dcdc1 {
+						regulator-name = "vdd-sys";
+						regulator-always-on;
+					};
+
+					reg_dcdc2: dcdc2 {
+						regulator-name = "vdd-cpu";
+						regulator-always-on;
+						regulator-min-microvolt = <900000>;
+						regulator-max-microvolt = <1100000>;
+						/* DVM ramp; 200 mV measured fine with 2 ms */
+						regulator-settling-time-up-us = <1000>;
+					};
+
+					reg_dcdc3: dcdc3 {
+						regulator-name = "vcc-dram";
+						regulator-always-on;
+					};
+				};
+			};
+		};
+
+		/*
+		 * TWI1 (i2c@2502400, SPI 8, PH2/PH3 mux 5): Silan SC7A20 3-axis
+		 * accelerometer at 0x18 (WHO_AM_I = 0x11) for auto-keystone.
+		 */
+		i2c1: i2c@2502400 {
+			compatible = "allwinner,sun50i-h726-i2c",
+				     "allwinner,sun8i-v536-i2c",
+				     "allwinner,sun6i-a31-i2c";
+			reg = <0x02502400 0x400>;
+			interrupts = <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&ccu CLK_BUS_I2C1>;
+			resets = <&ccu RST_BUS_I2C1>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&i2c1_pins>;
+			clock-frequency = <100000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			accelerometer@18 {
+				compatible = "silan,sc7a20";
+				reg = <0x18>;
+			};
+		};
+
+		/*
+		 * SID eFuse (0x03006000, SRAM shadow at +0x200, H6 layout).
+		 * Bytes 0x14..0x1b (0x03006214..0x03006218) carry the H726
+		 * THS factory temperature and per-sensor calibration words.
+		 */
+		sid: efuse@3006000 {
+			compatible = "allwinner,sun50i-h6-sid";
+			reg = <0x03006000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			ths_calibration: thermal-sensor-calibration@14 {
+				reg = <0x14 0x8>;
+			};
+		};
+
+		/*
+		 * Thermal sensor (vendor ths@7070400, 2 sensors: 0=CPU, 1=GPU).
+		 * Polled via thermal-zones; clocks from H726 R-CCU (0x1ec/0x1d0).
+		 */
+		ths: thermal-sensor@7070400 {
+			compatible = "allwinner,sun50i-h726-ths";
+			reg = <0x07070400 0x400>;
+			clocks = <&r_ccu CLK_BUS_R_THS>, <&r_ccu CLK_R_GPADC>;
+			clock-names = "bus", "mod";
+			resets = <&r_ccu RST_BUS_R_THS>;
+			nvmem-cells = <&ths_calibration>;
+			nvmem-cell-names = "calibration";
+			#thermal-sensor-cells = <1>;
+		};
+
+		/*
+		 * Power off like stock: RTC GPR2 = 2, then reset. U-Boot then
+		 * waits in standby for the PL4 key or an IR power code.
+		 * docs/poweroff.md. No RTC driver owns 0x07090000 here.
+		 */
+		fake-poweroff@7090108 {
+			compatible = "allwinner,sun50i-h726-fake-poweroff";
+			reg = <0x07090108 0x4>;
+		};
+
+		/*
+		 * IR receiver (vendor s_ir_rx, SPI 155, pin PL10 function 2 which
+		 * U-Boot already sets). The stock remote is NEC; the vendor
+		 * cir_param lists the accepted address codes.
+		 */
+		ir: ir@7040000 {
+			compatible = "allwinner,sun6i-a31-ir";
+			reg = <0x07040000 0x400>;
+			interrupts = <GIC_SPI 155 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&r_ccu CLK_BUS_R_IR_RX>, <&r_ccu CLK_R_IR_RX>;
+			clock-names = "apb", "ir";
+			resets = <&r_ccu RST_BUS_R_IR_RX>;
+			linux,rc-map-name = "rc-hy320f";
+			status = "okay";
+		};
+
+		/*
+		 * Mali-G31 MP1 r0p0 (GPU_ID 0x7093; Android: "Mali-G31 1 cores").
+		 * Vendor DT: IRQs job 117 / mmu 118 / gpu 76, pd_gpu, 600 MHz max
+		 * at a fixed 900 mV (no regulator). The core clock must come from
+		 * PLL_GPU (600 MHz, as in Android): from a periph0 output the
+		 * register window hangs the bus.
+		 */
+		gpu: gpu@1800000 {
+			compatible = "allwinner,sun50i-h726-mali", "arm,mali-bifrost";
+			reg = <0x01800000 0x10000>;
+			interrupts = <GIC_SPI 117 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 118 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 76 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "job", "mmu", "gpu";
+			clocks = <&ccu CLK_GPU>, <&ccu CLK_BUS_GPU>;
+			clock-names = "core", "bus";
+			assigned-clocks = <&ccu CLK_GPU>;
+			assigned-clock-parents = <&ccu CLK_PLL_GPU>;
+			resets = <&ccu RST_BUS_GPU>;
+			power-domains = <&pck600 0>;
+			operating-points-v2 = <&gpu_opp_table>;
+			#cooling-cells = <2>;
+			status = "okay";
+		};
+
+	/* HDMI MCU mailbox handoff (EDID/HPD via h726-hdmi-mcu, used by hy320f-hdmi.service). */
+	hdmi_mcu: hdmi-mcu@3003000 {
+		compatible = "allwinner,sun50i-h726-hdmi-mcu-handoff";
+		reg = <0x03003000 0x400>, <0x03003400 0x400>;
+		reg-names = "arm", "arisc";
+		clocks = <&ccu CLK_BUS_MSGBOX>;
+		resets = <&ccu RST_BUS_MSGBOX>;
+		interrupts = <GIC_SPI 46 IRQ_TYPE_LEVEL_HIGH>;
+		allwinner,firmware-initialized;
+		allwinner,exclusive-channel;
+		status = "okay";
+	};
+
+		/* Status-only observer. No receiver power/PHY/DDC initialization
+		 * or capture engine yet. Do not enable before supervised handoff.
+		 * The driver also requires receiver-initialized and a verified port.
+		 */
+		hdmirx_observer: hdmi-observer@6840000 {
+			compatible = "allwinner,sun50i-h726-hdmirx-observer";
+			reg = <0x06840000 0x2000>, <0x06800000 0x2000>;
+			reg-names = "link", "phy";
+			status = "disabled";
+		};
+
+		/* Hardware keystone correction block (KSC), left online by U-Boot
+		 * with warp off; exposes /dev/hy320f-ksc with DMA-coherent LUT banks. */
+		ksc@5900000 {
+			compatible = "allwinner,sun50i-h726-ksc";
+			reg = <0x05900000 0x1000>;
+		};
+
+		/* TV display path: AFBD scanout + LVDS timing generator, already
+		 * running from U-Boot. Taken over by the h726-afbd KMS driver
+		 * (phase 1, no clocks/resets/power of its own yet). */
+		display@5600000 {
+			compatible = "allwinner,sun50i-h726-afbd-kms";
+			reg = <0x05600000 0x1000>, <0x05880000 0x100>,
+			      <0x05000000 0x310000>, <0x02001000 0x1000>;
+			reg-names = "afbd", "timing", "svp", "svp-clocks";
+			clock-frequency = <150480000>;
+			/* AFBD frame event (0x168 bit1, write-1-to-clear), vendor "osd-afbd" */
+			interrupts = <GIC_SPI 112 IRQ_TYPE_LEVEL_HIGH>;
+			/*
+			 * No iommus: the vendor DT lists vs-display/vs-osd as
+			 * <&mmu_aw 2 0>, and flag 0 means master 2 stays in bypass.
+			 * Translating it scans out black or white (docs/display.md).
+			 */
+		};
+	};
+};

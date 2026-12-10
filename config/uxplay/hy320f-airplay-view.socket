@@ -1,0 +1,9 @@
+[Unit]
+Description=AirPlay picture socket (on-demand mpv)
+
+[Socket]
+ListenStream=127.0.0.1:5600
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

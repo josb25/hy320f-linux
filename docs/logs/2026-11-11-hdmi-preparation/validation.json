@@ -1,0 +1,54 @@
+{
+  "running_kernel": "6.18.62 #88",
+  "prepared_kernel": "6.18.62 #94",
+  "prepared_only": true,
+  "no_unattended_scanout_or_boot_changes": true,
+  "python_tests_passed": 15,
+  "c_arithmetic_sanitizers": "address,undefined: pass",
+  "observer": "W=1 build and checkpatch passed; disabled DTS node",
+  "edid": "independent edid-decode conformity PASS, no warnings; never published",
+  "offscreen_frames": {
+    "h264": 100,
+    "hevc": 100
+  },
+  "hardware_frame_md5_matches_software": true,
+  "direct_import_current_kernel": "EINVAL, expected unresolved restriction",
+  "capture_probe": "correctly rejects Cedrus decoder/M2M; no HDMI backend present",
+  "live_module_swap": "auto approval review rejected before execution; not retried",
+  "media": {
+    "h264-1080.mp4": {
+      "bytes": 6759704,
+      "sha256": "f26feea2e9a259455b44461390940f4ed167ab7d2b4b7930e862af2666b83ac8",
+      "software_first_visible_nv12_md5": "66a479c9aab0e77bf74813ac97e742d4",
+      "stream": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    "hevc-1080-sdr.mp4": {
+      "bytes": 2563895,
+      "sha256": "c7a033d36e2a4d26cc9f383d407b1dcb61180d3683af0d9c089c7406a35f2915",
+      "software_first_visible_nv12_md5": "d3e46f0336c0e499f5502d7a46ffebe5",
+      "stream": {
+        "width": 1920,
+        "height": 1080,
+        "color_range": "tv",
+        "color_space": "bt709"
+      }
+    },
+    "hevc-1080-bt709.mp4": {
+      "bytes": 2563914,
+      "sha256": "28b6791c3ce0bc89ee6a6f2f3a42ee858067f34766b2ab682e97d2d60889bf8a",
+      "software_first_visible_nv12_md5": "d3e46f0336c0e499f5502d7a46ffebe5",
+      "stream": {
+        "width": 1920,
+        "height": 1080,
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "color_primaries": "bt709"
+      }
+    }
+  },
+  "contiguous_capture": "defaults off; only SVP builds request sunxi_cedrus.contiguous_capture=1; verify module parameter after boot; CMA/4K regression testing required"
+}

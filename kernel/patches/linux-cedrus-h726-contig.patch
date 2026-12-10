@@ -1,0 +1,46 @@
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.h
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.h
+@@ -34,6 +34,7 @@
+ #define CEDRUS_CAPABILITY_MPEG2_DEC	BIT(3)
+ #define CEDRUS_CAPABILITY_VP8_DEC	BIT(4)
+ #define CEDRUS_CAPABILITY_H265_10_DEC	BIT(5)
++#define CEDRUS_CAPABILITY_PHYS_CONTIGUOUS	BIT(6)
+ 
+ enum cedrus_irq_status {
+ 	CEDRUS_IRQ_NONE,
+--- a/drivers/staging/media/sunxi/cedrus/cedrus.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus.c
+@@ -659,7 +659,8 @@
+  * and below decode bit-exact.
+  */
+ static const struct cedrus_variant sun50i_h726_cedrus_variant = {
+-	.capabilities	= CEDRUS_CAPABILITY_UNTILED |
++	.capabilities	= CEDRUS_CAPABILITY_PHYS_CONTIGUOUS |
++			  CEDRUS_CAPABILITY_UNTILED |
+ 			  CEDRUS_CAPABILITY_MPEG2_DEC |
+ 			  CEDRUS_CAPABILITY_H264_DEC |
+ 			  CEDRUS_CAPABILITY_H265_DEC |
+--- a/drivers/staging/media/sunxi/cedrus/cedrus_video.c
++++ b/drivers/staging/media/sunxi/cedrus/cedrus_video.c
+@@ -13,6 +13,7 @@
+  * Marek Szyprowski, <m.szyprowski@samsung.com>
+  */
+ 
++#include <linux/dma-mapping.h>
+ #include <linux/pm_runtime.h>
+ 
+ #include <media/videobuf2-dma-contig.h>
+@@ -616,6 +617,13 @@
+ 	dst_vq->timestamp_flags = V4L2_BUF_FLAG_TIMESTAMP_COPY;
+ 	dst_vq->lock = &ctx->dev->dev_mutex;
+ 	dst_vq->dev = ctx->dev->dev;
++	/* H726 display masters bypass the IOMMU. Capture buffers must be
++	 * physically contiguous as well as contiguous in the VE's IOVA
++	 * space, so DMA-BUF exports can be imported for direct scanout.
++	 * Only this variant pays the additional CMA allocation constraint.
++	 */
++	if (ctx->dev->capabilities & CEDRUS_CAPABILITY_PHYS_CONTIGUOUS)
++		dst_vq->dma_attrs |= DMA_ATTR_FORCE_CONTIGUOUS;
+ 
+ 	return vb2_queue_init(dst_vq);
+ }

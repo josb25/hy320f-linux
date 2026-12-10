@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "cases": 3600,
+  "case_results_sha256": "8098fc8385b4a7e0cda0b6780be143c8034e63534b8a079579f1bc59e441198d",
+  "sha256": {
+    "h726-rx-entry.h": "e981876245116292a54c4c41fa1cbfa0f2f2cad0d9a3388d973388718a85b3f1",
+    "test-rx-entry.c": "e08793467f160d6d05bed103216d3cbc54a784fde319d0d6497929fac0d12754",
+    "check-rx-entry-native.py": "b75d54dc751804ec16c16000161bc6b2c949086e3d409a0eef65c0ebe52890c1",
+    "trace-rx-state.py": "bcb3a0b168b8622169fcf6bfa3f5e892878fade506eff101ca84236701268d14",
+    "lib_dp_hdmirx.so": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39"
+  },
+  "limits": [
+    "helper calls replaced, not receiver register execution",
+    "no clocks/reset/APLL/DDC/HDCP ownership or settling proof",
+    "no hardware executor or receiver enable supplied"
+  ]
+}

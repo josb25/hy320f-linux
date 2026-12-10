@@ -1,0 +1,92 @@
+#!/bin/sh
+# hy320f-system -- manage the HY320F immutable rootfs (EROFS/SquashFS + overlayfs).
+set -eu
+
+STICK="/media/stick/hy320f"
+
+die() { echo "hy320f-system: $*" >&2; exit 1; }
+
+cmd_status() {
+	root_fs=$(awk '$2 == "/" { print $3; exit }' /proc/mounts)
+	echo "Root filesystem: $root_fs"
+	if [ "$root_fs" = "overlay" ]; then
+		ro_fs=$(awk '$2 == "/run/hy320f-ro" { print $3; exit }' /proc/mounts)
+		rw_fs=$(awk '$2 == "/run/hy320f-rw" { print $3; exit }' /proc/mounts)
+		echo "Mode:            immutable (lower=${ro_fs:-unknown}, upper=${rw_fs:-unknown})"
+		df -h /run/hy320f-ro /run/hy320f-rw 2>/dev/null | sed 's/^/  /'
+	else
+		echo "Mode:            legacy writable ($root_fs)"
+	fi
+	if [ -d "$STICK" ]; then
+		echo "Stick images ($STICK):"
+		ls -lh "$STICK"/rootfs.* "$STICK"/state.img "$STICK"/.factory-reset 2>/dev/null | sed 's/^/  /' || true
+	fi
+}
+
+cmd_stage() {
+	[ "$(id -u)" -eq 0 ] || die "must run as root"
+	[ $# -eq 1 ] || die "usage: hy320f-system stage <rootfs.erofs|rootfs.sqsh>"
+	src="$1"
+	[ -f "$src" ] || die "file not found: $src"
+	[ -d "$STICK" ] || die "$STICK not mounted"
+
+	case "$src" in
+		*.erofs)
+			# EROFS superblock magic 0xE0F5E1E2 at offset 1024 (little-endian: e2 e1 f5 e0)
+			magic=$(dd if="$src" bs=1 skip=1024 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
+			[ "$magic" = "e2e1f5e0" ] || die "$src does not have a valid EROFS magic (got $magic)"
+			dst="$STICK/rootfs.erofs.next"
+			;;
+		*.sqsh|*.squashfs)
+			magic=$(dd if="$src" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
+			[ "$magic" = "68737173" ] || die "$src does not have a valid SquashFS magic (got $magic)"
+			dst="$STICK/rootfs.sqsh.next"
+			;;
+		*)
+			die "expected .erofs or .sqsh image"
+			;;
+	esac
+
+	echo "Staging $src -> $dst ..."
+	cp -f "$src" "$dst.tmp"
+	sync
+	mv -f "$dst.tmp" "$dst"
+	sync
+	echo "Staged $(basename "$dst"). Reboot to activate (previous image will be saved as .prev)."
+}
+
+cmd_rollback() {
+	[ "$(id -u)" -eq 0 ] || die "must run as root"
+	[ -d "$STICK" ] || die "$STICK not mounted"
+	for f in rootfs.erofs rootfs.sqsh; do
+		if [ -f "$STICK/$f.prev" ]; then
+			mv -f "$STICK/$f.prev" "$STICK/$f.next"
+			sync
+			echo "Scheduled rollback of $f on next reboot."
+			return 0
+		fi
+	done
+	die "no .prev image found in $STICK"
+}
+
+cmd_factory_reset() {
+	[ "$(id -u)" -eq 0 ] || die "must run as root"
+	[ -d "$STICK" ] || die "$STICK not mounted"
+	touch "$STICK/.factory-reset"
+	sync
+	echo "Factory reset scheduled: overlay state will be wiped on next boot."
+	if [ "${1:-}" = "--reboot" ]; then
+		reboot
+	fi
+}
+
+case "${1:-status}" in
+	status)        cmd_status ;;
+	stage)         shift; cmd_stage "$@" ;;
+	rollback)      cmd_rollback ;;
+	factory-reset) shift; cmd_factory_reset "$@" ;;
+	*)
+		echo "Usage: hy320f-system {status|stage <image>|rollback|factory-reset [--reboot]}" >&2
+		exit 1
+		;;
+esac

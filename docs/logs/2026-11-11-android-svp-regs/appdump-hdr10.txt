@@ -1,0 +1,33 @@
+app dump
+source  id    : kSrcId_VDec
+stm status    : kAppStm_SignalStable
+---- signal info ----
+| source id                               : kSrcId_VDec  
+| signal id                               : kSigId_DTV_1920_1080_P  
+| frame rate                              : 24000  
+| b_interlace                             : 0  
+| color formate                           : kColorFmt_YUV420_888  
+| color space                             : kColorSpace_BT2020_NCLYCC  
+| hdr_scheme                              : kHdrScheme_Hdr10  
+| vdec.compress_mode                      : 0x0
+| vdec.buffer_stride                      :  1920 
+| vdec.pic_size.h_start                   :     0 
+| vdec.pic_size.h_size                    :  1920 
+| vdec.pic_size.v_start                   :     0 
+| vdec.pic_size.v_size                    :  1088 
+| vdec.b_full_range                       :     0 
+| vdec.stream_display_info.b_par_valid    :     0 
+| vdec.stream_display_info.par.horizontal :     0 
+| vdec.stream_display_info.par.vertical   :     0 
+| vdec.stream_display_info.afd            :     0 
+| vdec.display_cfg.source : [    0,     0, 30720, 17280][    0,     0, 30720, 17152]
+| vdec.display_cfg.destination : [    0,     0, 30720, 17280][    0,     0, 30720, 17280]
+
+
+-------------------------------
+picture mode  : kPicMode_HDR
+video   range : kColorRange_Auto
+mirror  mode  : kDpMirror_Disable
+
+CF: 
+CF: 

@@ -1,0 +1,7 @@
+# HY320F: UxPlay forwards H.264 Annex-B over loopback TCP to the
+# socket-activated mpv viewer (hy320f-airplay-view.socket) and plays
+# audio directly via PipeWire. Zero idle RAM, no polling, exact BT.709
+# full-range colors, and zero-copy Cedrus decode in unmodified mpv.
+srgb no
+fps 60
+vrtp "config-interval=1 ! rtph264depay ! video/x-h264,stream-format=byte-stream,alignment=au ! queue max-size-buffers=4 leaky=downstream ! tcpclientsink host=127.0.0.1 port=5600 sync=false"

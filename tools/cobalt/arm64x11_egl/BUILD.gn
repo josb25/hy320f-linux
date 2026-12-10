@@ -1,0 +1,41 @@
+static_library("starboard_platform") {
+  check_includes = false
+
+  sources = [
+    "application_wayland.cc",
+    "application_wayland.h",
+    "cedrus_audio_decoder.cc",
+    "cedrus_audio_decoder.h",
+    "cedrus_video_decoder.cc",
+    "cedrus_video_decoder.h",
+    "main_wayland.cc",
+    "run_starboard_main_wayland.cc",
+    "viewporter-client-protocol.c",
+    "viewporter-client-protocol.h",
+    "xdg-shell-client-protocol.c",
+    "xdg-shell-client-protocol.h",
+    "//starboard/linux/x64x11/public_system_properties.cc",
+    "//starboard/linux/x64x11/sanitizer_options.cc",
+    "//starboard/linux/x64x11/system_get_property.cc",
+    "//starboard/linux/x64x11/system_get_property_impl.cc",
+    "//starboard/shared/libjpeg/image_decode.cc",
+    "//starboard/shared/libjpeg/image_is_decode_supported.cc",
+    "//starboard/shared/libjpeg/jpeg_image_decoder.cc",
+    "//starboard/shared/libjpeg/jpeg_image_decoder.h",
+    "//starboard/shared/starboard/link_receiver.cc",
+  ]
+
+  public_deps = [
+    "//starboard/egl_and_gles",
+    "//starboard/linux/shared:starboard_platform",
+    "//starboard/shared/starboard/player:video_dmp",
+  ]
+
+  deps = [
+    "//third_party/libdav1d:dav1d",
+    "//third_party/libjpeg_turbo:libjpeg",
+    "//third_party/libvpx",
+  ]
+
+  configs += [ "//starboard/build/config:starboard_implementation" ]
+}

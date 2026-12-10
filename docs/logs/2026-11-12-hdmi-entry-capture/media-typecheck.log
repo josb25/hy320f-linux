@@ -1,0 +1,10 @@
+make: Entering directory '/build/linux-6.18.62'
+make[1]: Entering directory '/build/h726-media-typecheck'
+  CC [M]  h726-media-check.o
+  MODPOST Module.symvers
+WARNING: modpost: missing MODULE_DESCRIPTION() in h726-media-check.o
+  CC [M]  h726-media-check.mod.o
+  CC [M]  .module-common.o
+  LD [M]  h726-media-check.ko
+make[1]: Leaving directory '/build/h726-media-typecheck'
+make: Leaving directory '/build/linux-6.18.62'

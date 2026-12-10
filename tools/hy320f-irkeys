@@ -1,0 +1,123 @@
+#!/usr/bin/python3 -I
+"""HY320F remote keys: every NEC frame is a key press.
+
+The kernel's NEC handling merges two quick presses of the same button into one
+held key: a NEC remote has no toggle bit, so a new frame with the same scancode
+that arrives within the key-up window (receiver timeout + 110 ms) counts as a
+continuation, and the second press is lost.
+
+This daemon takes over the remote's input device (EVIOCGRAB, so the compositor
+no longer sees it) and reads every decoded frame from /dev/lirc0 in scancode
+mode, where NEC repeat codes are flagged. A full frame is always a new press;
+repeat codes, sent while a button is held, repeat the key after REPEAT_DELAY
+like a keyboard. Home is the exception: it goes out only once it is clear
+whether it was pressed or held. Released before HOLD (no repeat code for
+RELEASE) it is Home; held for HOLD it is KEY_PROG1 (XF86Launch1) once,
+which opens the launcher's overlay over the app in front
+(config/labwc/rc.xml), and no Home at all. The kernel keymap (ir-keytable, /etc/rc_keymaps) still maps
+scancodes to key codes. Keys go out through a uinput keyboard.
+"""
+
+import fcntl
+import glob
+import os
+import select
+import struct
+import sys
+import time
+
+LIRC_SET_REC_MODE = 0x40046912
+LIRC_MODE_SCANCODE = 0x00000008
+LIRC_SCANCODE_FLAG_REPEAT = 2
+SCANCODE = struct.Struct("QHHIQ")  # struct lirc_scancode
+
+EVIOCGRAB = 0x40044590
+UI_SET_EVBIT, UI_SET_KEYBIT = 0x40045564, 0x40045565
+UI_DEV_CREATE, UI_DEV_DESTROY = 0x5501, 0x5502
+EV_SYN, EV_KEY = 0x00, 0x01
+INPUT_EVENT = struct.Struct("llHHi")
+
+REPEAT_DELAY = 0.5  # s of holding before the key repeats
+REPEAT_EVERY = 0.12  # s between repeats (NEC repeat codes come every ~108 ms)
+HOLD = 0.6  # s of holding Home before the app overlay opens
+RELEASE = 0.2  # s without a repeat code: the button was let go
+KEY_HOMEPAGE, KEY_PROG1 = 172, 148
+
+
+def remote_event_device(rc="rc0"):
+    paths = glob.glob(f"/sys/class/rc/{rc}/input*/event*")
+    if not paths:
+        sys.exit(f"no input device for {rc}")
+    return "/dev/input/" + os.path.basename(paths[0])
+
+
+def make_keyboard():
+    fd = os.open("/dev/uinput", os.O_WRONLY)
+    fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+    for code in range(1, 0x2FF):
+        fcntl.ioctl(fd, UI_SET_KEYBIT, code)
+    # struct uinput_user_dev: name, id (bus, vendor, product, version), ff_effects_max, abs arrays
+    os.write(fd, struct.pack("80sHHHHi", b"hy320f-remote", 0x19, 1, 1, 1, 0) + bytes(64 * 4 * 4))
+    fcntl.ioctl(fd, UI_DEV_CREATE)
+    return fd
+
+
+def main():
+    lirc = os.open("/dev/lirc0", os.O_RDONLY)
+    fcntl.ioctl(lirc, LIRC_SET_REC_MODE, struct.pack("I", LIRC_MODE_SCANCODE))
+    remote = os.open(remote_event_device(), os.O_RDONLY)
+    fcntl.ioctl(remote, EVIOCGRAB, 1)
+    keyboard = make_keyboard()
+
+    def send(code, value):
+        os.write(keyboard, INPUT_EVENT.pack(0, 0, EV_KEY, code, value))
+        os.write(keyboard, INPUT_EVENT.pack(0, 0, EV_SYN, 0, 0))
+
+    held_since = 0.0
+    last_repeat = 0.0
+    # Home is down and nothing went out for it yet; its last frame.
+    home_pending = False
+    home_frame = 0.0
+    try:
+        while True:
+            timeout = None
+            if home_pending:
+                timeout = max(0.0, home_frame + RELEASE - time.monotonic())
+            ready, _, _ = select.select([lirc], [], [], timeout)
+            now = time.monotonic()
+            if not ready:
+                if home_pending and now - home_frame >= RELEASE:
+                    send(KEY_HOMEPAGE, 1)
+                    send(KEY_HOMEPAGE, 0)
+                    home_pending = False
+                continue
+            data = os.read(lirc, SCANCODE.size * 16)
+            for offset in range(0, len(data) - SCANCODE.size + 1, SCANCODE.size):
+                _, flags, _, keycode, _ = SCANCODE.unpack_from(data, offset)
+                if keycode == 0:
+                    continue
+                if keycode == KEY_HOMEPAGE:
+                    home_frame = now
+                    if not flags & LIRC_SCANCODE_FLAG_REPEAT:
+                        home_pending = True
+                        held_since = now
+                    elif home_pending and now - held_since >= HOLD:
+                        send(KEY_PROG1, 1)
+                        send(KEY_PROG1, 0)
+                        home_pending = False
+                elif flags & LIRC_SCANCODE_FLAG_REPEAT:
+                    if now - held_since >= REPEAT_DELAY and now - last_repeat >= REPEAT_EVERY:
+                        send(keycode, 1)
+                        send(keycode, 0)
+                        last_repeat = now
+                else:
+                    send(keycode, 1)
+                    send(keycode, 0)
+                    held_since = now
+                    last_repeat = 0.0
+    finally:
+        fcntl.ioctl(keyboard, UI_DEV_DESTROY)
+
+
+if __name__ == "__main__":
+    main()

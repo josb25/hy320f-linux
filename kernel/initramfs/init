@@ -1,0 +1,370 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+mkdir -p /proc /sys /dev /tmp
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+# eMMC bring-up is read-only: flag every mmcblk device read-only at once.
+for b in /sys/class/block/mmcblk*; do [ -e "$b" ] && blockdev --setro /dev/${b##*/} 2>/dev/null; done
+echo
+echo "=== HY320F mainline arm64 initramfs ==="
+uname -a
+cat /proc/cpuinfo | grep -m1 -i 'cpu architecture\|Features'
+echo "CPUs online: $(cat /sys/devices/system/cpu/online)"
+grep MemTotal /proc/meminfo
+# Since 6.18 a newly registered fbdev with an fb_blank hook starts as
+# FB_BLANK_POWERDOWN (fbmem.c); the KMS takeover (h726-afbd) leaves fbcon
+# blanked: no cursor, frozen text. Unblank it once.
+[ -e /sys/class/graphics/fb0/blank ] && echo 0 > /sys/class/graphics/fb0/blank
+echo "Clocks:"; cat /sys/kernel/debug/clk/clk_summary 2>/dev/null | head -40
+if [ -e /etc/usbcon ]; then
+	# Interactive shell over USB (CDC-ACM gadget on the USB0 OTG / adb port).
+	# The host sees a serial port (Windows: COMx via usbser). The screen shows
+	# the gadget state; the board resets by itself after 15 minutes (or run
+	# 'reboot -f' in the shell) and then falls back to slot A.
+	dmesg -n 1
+	# USB socket 5 V: the DT regulator usb0-vbus (PL3) owns it and is
+	# always on. Fallback only: if PL3 is still low, the regulator did not
+	# probe; force it so the SD root still comes up, and say so. A PL3 set
+	# here is wiped by the next PL write (GPIO shadow), see the DT.
+	if [ $(( $(devmem 0x07022010 32) & 0x8 )) = 0 ]; then
+		echo "WARNING: usb0-vbus regulator missing, forcing PL3" > /dev/tty0
+		devmem 0x07022010 32 $(( $(devmem 0x07022010 32) | 0x8 ))
+	fi
+	if [ -e /etc/fliptest ]; then
+		# AFBD page-flip test, read from the colour at the top of the screen.
+		# Bands: white / red / blue, 360 lines each. A: SRC +360 lines without
+		# latch (top red if SRC acts at once). B: SRC +720 lines with latch
+		# (top blue). C: original SRC with latch (top white).
+		F=0x05600000; L=/tmp/flip.log; mkdir -p /tmp
+		curline() { echo $(( ($(devmem 0x05880000 32) >> 16) & 0xfff )); }
+		echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
+		clear; echo; echo "  FLIP TEST: note the colour at the TOP of the screen"
+		echo "  in each 15 s step (start: white)."; sleep 10
+		S=$(devmem $((F + 0x178)) 32)
+		cat /etc/flip.raw > /dev/fb0; sleep 15
+		devmem $((F + 0x178)) 32 $((S + 360 * 7680))
+		echo "A: SRC+360 no latch at line $(curline), 0x144=$(devmem $((F + 0x144)) 32)" >> $L; sleep 15
+		devmem $((F + 0x178)) 32 $((S + 720 * 7680)); devmem $((F + 0x144)) 32 1
+		echo "B: SRC+720 latch at line $(curline), 0x144 after=$(devmem $((F + 0x144)) 32)" >> $L; sleep 15
+		devmem $((F + 0x178)) 32 $S; devmem $((F + 0x144)) 32 1
+		echo "C: SRC restored, 0x144 after=$(devmem $((F + 0x144)) 32)" >> $L; sleep 10
+		echo 1 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
+	fi
+	# usbhost / usbdev switch the socket's role (musb dual role). In host
+	# mode the PC shell is gone; kernel messages and USB changes go to screen.
+	cat > /bin/usbhost <<'EOS'
+#!/bin/sh
+m=$(ls -d /sys/bus/platform/devices/musb-hdrc.*/mode | head -1)
+dmesg -n 7
+echo ">>> USB socket -> HOST (unplug the PC; plug stick/keyboard/hub)" > /dev/tty0
+if [ ! -e /tmp/usbwatch ]; then
+	touch /tmp/usbwatch
+	( old=''; while true; do
+		n=$(ls /sys/bus/usb/devices | tr '\n' ' ')
+		[ "$n" != "$old" ] && echo "[usb] $n" > /dev/tty0
+		old=$n; sleep 1
+	done ) &
+fi
+# USB0 host controllers are bound only now (see the DT comment).
+for d in 4101000.usb:ehci-platform 4101400.usb:ohci-platform; do
+	dev=${d%%:*}; drv=${d##*:}; P=/sys/bus/platform/devices/$dev
+	echo $drv > $P/driver_override
+	[ -e $P/driver ] || echo $dev > /sys/bus/platform/drivers/$drv/bind
+done
+echo host > $m
+echo "musb mode: $(cat $m)" > /dev/tty0
+EOS
+	cat > /bin/usbdev <<'EOS'
+#!/bin/sh
+m=$(ls -d /sys/bus/platform/devices/musb-hdrc.*/mode | head -1)
+echo peripheral > $m
+for d in 4101400.usb:ohci-platform 4101000.usb:ehci-platform; do
+	dev=${d%%:*}; drv=${d##*:}
+	[ -e /sys/bus/platform/devices/$dev/driver ] && echo $dev > /sys/bus/platform/drivers/$drv/unbind
+done
+echo ">>> USB socket -> DEVICE (PC console), musb mode: $(cat $m)" > /dev/tty0
+EOS
+	chmod 755 /bin/usbhost /bin/usbdev
+	mkdir -p /tmp
+	mount -t configfs none /sys/kernel/config 2>/dev/null
+	G=/sys/kernel/config/usb_gadget/g1
+	mkdir -p $G && cd $G
+	echo 0x1d6b > idVendor; echo 0x0104 > idProduct; echo 0x0200 > bcdUSB
+	echo 0xEF > bDeviceClass; echo 0x02 > bDeviceSubClass; echo 0x01 > bDeviceProtocol
+	mkdir -p strings/0x409
+	echo hy320f-mainline > strings/0x409/serialnumber
+	echo HY320F > strings/0x409/manufacturer
+	echo "HY320F mainline console" > strings/0x409/product
+	mkdir -p configs/c.1/strings/0x409 functions/acm.GS0
+	echo ACM > configs/c.1/strings/0x409/configuration
+	echo 100 > configs/c.1/MaxPower
+	ln -s $G/functions/acm.GS0 configs/c.1/ 2>/dev/null
+	udc=$(ls /sys/class/udc 2>/dev/null | head -1)
+	[ -n "$udc" ] && echo $udc > UDC
+	cd /
+	( while true; do
+		[ -e /dev/ttyGS0 ] && setsid sh -c 'exec sh -i <>/dev/ttyGS0 >&0 2>&1'
+		sleep 1
+	done ) &
+	clear
+	echo "=== HY320F mainline arm64 - USB console ==="
+	echo "$(uname -r)  $(uname -m)  $(grep MemTotal /proc/meminfo)"
+	echo "udc: ${udc:-none}   ttyGS0: $([ -e /dev/ttyGS0 ] && echo yes || echo no)"
+	echo "--- usb / phy / musb / host ---"
+	dmesg | grep -iE 'usb|musb|phy|gadget|udc|ttyGS|hci|scsi|sd[a-z]' | cut -c1-110 | tail -14
+	# Wi-Fi (AIC8800D80 on SDIO): pins, WL_REG_ON, driver. Runs in the
+	# background; log in /tmp/wifiup.log, result also on the screen.
+	[ -x /bin/wifiup ] && ( /bin/wifiup 2>&1 | tee /tmp/wifiup.out > /dev/tty0 ) &
+	# Display check (h726-afbd KMS driver): full report in /tmp/display.log
+	# (read it over COM5; copied to /root/initramfs-display.log in Debian).
+	{
+		echo "== display $(date) =="
+		ls -l /dev/dri 2>&1
+		for f in /sys/class/graphics/fb*; do [ -e $f ] && echo "${f##*/}: $(cat $f/name) $(cat $f/virtual_size 2>/dev/null)"; done
+		for r in 140 170 174 178; do echo "AFBD 0x$r = $(devmem $((0x05600000 + 0x$r)) 32)"; done
+		echo "TG line = $(( ($(devmem 0x05880000 32) >> 16) & 0xfff ))"
+		dmesg | grep -iE 'drm|h726|afbd|simplefb|simple-framebuffer|fbcon|aperture|cma'
+	} > /tmp/display.log 2>&1
+	echo "--- display ---"
+	echo "dri: $(ls /dev/dri 2>/dev/null | tr '
+' ' ')  fb0: $(cat /sys/class/graphics/fb0/name 2>/dev/null)  SRC: $(devmem 0x05600178 32)"
+	dmesg | grep -iE 'h726-afbd|drm' | cut -c1-110 | tail -4
+	echo "--- warnings ---"
+	dmesg | grep -iE 'error|fail|warn' | cut -c1-110 | tail -5
+	echo "No PC within 20 s (or PC unplugged for 10 s) -> socket goes to HOST and"
+	echo "Debian boots from <USB stick>/hy320f/rootfs.img if one is found."
+	echo "From the PC shell: 'usbhost' / 'usbdev' switch roles by hand."
+	# find_root: mount each new USB block device; if it holds
+	# hy320f/rootfs.img, loop-mount that and switch_root into Debian.
+	find_root() {
+		for d in /sys/class/block/sd*; do
+			[ -e "$d" ] || continue
+			# A device can appear before its media is readable: retry
+			# each one up to 10 times (every 2 s) before giving up.
+			n=${d##*/}; c=$(cat /tmp/tried-$n 2>/dev/null || echo 0)
+			[ "$c" -ge 10 ] && continue
+			echo $((c + 1)) > /tmp/tried-$n; mkdir -p /stick
+			if ! mount -o noatime /dev/$n /stick 2>/dev/null; then
+				[ "$c" = 9 ] && echo "[root] /dev/$n: cannot mount, giving up" > /dev/tty0
+				continue
+			fi
+			# Immutable rootfs (rootfs.erofs or rootfs.sqsh + state.img overlay)
+			# takes priority over legacy writable rootfs.img when present.
+			IMM_IMG=""
+			IMM_FS=""
+			# Atomic A/B image promotion: if a staged .next image exists, promote it
+			# while keeping the previous image as .prev for automatic rollback.
+			for pair in "rootfs.erofs:erofs" "rootfs.sqsh:squashfs"; do
+				f=${pair%%:*}; fs=${pair##*:}
+				if [ -f "/stick/hy320f/$f.next" ]; then
+					echo ">>> Promoting staged $f.next" > /dev/tty0
+					[ -f "/stick/hy320f/$f" ] && mv -f "/stick/hy320f/$f" "/stick/hy320f/$f.prev"
+					mv -f "/stick/hy320f/$f.next" "/stick/hy320f/$f"
+					sync
+				fi
+				if [ -f "/stick/hy320f/$f" ] && [ -z "$IMM_IMG" ]; then
+					IMM_IMG="/stick/hy320f/$f"
+					IMM_FS="$fs"
+				fi
+			done
+			if [ -n "$IMM_IMG" ]; then
+				echo ">>> Debian (immutable $IMM_FS): /dev/$n:${IMM_IMG#/stick}" > /dev/tty0
+				mkdir -p /ro /rw /newroot
+				if ! mount -t "$IMM_FS" -o loop,ro "$IMM_IMG" /ro 2>/dev/null; then
+					echo "[root] $IMM_FS mount failed" > /dev/tty0
+					if [ -f "$IMM_IMG.prev" ] && mount -t "$IMM_FS" -o loop,ro "$IMM_IMG.prev" /ro 2>/dev/null; then
+						echo ">>> Rolled back to ${IMM_IMG##*/}.prev" > /dev/tty0
+						mv -f "$IMM_IMG.prev" "$IMM_IMG"
+						sync
+					else
+						umount /stick; return
+					fi
+				fi
+				if [ ! -x /ro/sbin/init ]; then
+					echo "[root] no /sbin/init in $IMM_IMG" > /dev/tty0
+					umount /ro
+					if [ -f "$IMM_IMG.prev" ] && mount -t "$IMM_FS" -o loop,ro "$IMM_IMG.prev" /ro 2>/dev/null && [ -x /ro/sbin/init ]; then
+						echo ">>> Rolled back to ${IMM_IMG##*/}.prev" > /dev/tty0
+						mv -f "$IMM_IMG.prev" "$IMM_IMG"
+						sync
+					else
+						umount /ro 2>/dev/null; umount /stick; return
+					fi
+				fi
+				RW_MODE="tmpfs"
+				STATE_DEV=$(findfs LABEL=hy320f-state 2>/dev/null || true)
+				case "$STATE_DEV" in
+					/dev/sd*)
+						if [ "$STATE_DEV" != "/dev/$n" ] && mount -t ext4 -o noatime "$STATE_DEV" /rw 2>/dev/null; then
+							RW_MODE="partition:${STATE_DEV##*/}"
+						fi
+						;;
+				esac
+				if [ "$RW_MODE" = "tmpfs" ]; then
+					if [ -f /stick/hy320f/state.img ] && mount -o loop,noatime /stick/hy320f/state.img /rw 2>/dev/null; then
+						RW_MODE="state.img"
+					else
+						echo "[root] no state partition or state.img; using volatile tmpfs overlay" > /dev/tty0
+						mount -t tmpfs -o mode=0755 tmpfs /rw
+					fi
+				fi
+				if [ -f /stick/hy320f/.factory-reset ]; then
+					echo ">>> Factory reset: clearing overlay state" > /dev/tty0
+					rm -rf /rw/upper /rw/work /stick/hy320f/.factory-reset
+					sync
+				fi
+				mkdir -p /rw/upper /rw/work
+				if ! mount -t overlay overlay -o lowerdir=/ro,upperdir=/rw/upper,workdir=/rw/work /newroot; then
+					echo "[root] overlay mount failed" > /dev/tty0
+					umount /rw /ro /stick 2>/dev/null; return
+				fi
+				mkdir -p /newroot/run/hy320f-ro /newroot/run/hy320f-rw
+				mount --move /ro /newroot/run/hy320f-ro 2>/dev/null || true
+				mount --move /rw /newroot/run/hy320f-rw 2>/dev/null || true
+				echo "[root] immutable root ready ($IMM_FS + $RW_MODE)" > /dev/tty0
+			elif [ -f /stick/hy320f/rootfs.img ]; then
+				echo ">>> Debian: /dev/$n:/hy320f/rootfs.img" > /dev/tty0
+				mkdir -p /newroot
+				if ! mount -o loop,noatime /stick/hy320f/rootfs.img /newroot; then
+					echo "[root] loop mount failed" > /dev/tty0
+					umount /stick; return
+				fi
+				if [ ! -x /newroot/sbin/init ]; then
+					echo "[root] no /sbin/init in image" > /dev/tty0
+					umount /newroot /stick; return
+				fi
+			else
+				echo "[root] /dev/$n: no hy320f/rootfs.{erofs,sqsh,img}" > /dev/tty0
+				echo 99 > /tmp/tried-$n; umount /stick; continue
+			fi
+			mkdir -p /newroot/media/stick
+			cp /tmp/display.log /newroot/root/initramfs-display.log 2>/dev/null
+			# Hand the Wi-Fi driver, firmware and tools over to Debian.
+			K=$(uname -r)
+			mkdir -p /newroot/lib/modules/$K/extra /newroot/lib/firmware /newroot/usr/local/sbin
+			# A full module tree of this very build (kernel/build.sh) stays; one of
+			# another build would not fit this kernel: replace it by the boot set.
+			if [ "$(cat /newroot/lib/modules/$K/.hy320f-full 2>/dev/null)" != "$(uname -v)" ]; then
+				rm -rf /newroot/lib/modules/$K
+				mkdir -p /newroot/lib/modules/$K
+				cp -a /lib/modules/$K/. /newroot/lib/modules/$K/ 2>/dev/null
+			fi
+			cp -r /lib/firmware/aic8800D80 /newroot/lib/firmware/ 2>/dev/null
+			cp /bin/wifiup /newroot/usr/local/sbin/wifiup 2>/dev/null
+			# GPU (Panfrost) loader: guarded oneshot before the TV session.
+			if [ -x /bin/gpuup ]; then
+				cp /bin/gpuup /newroot/usr/local/sbin/gpuup
+				# udev would auto-load panfrost (modalias) before the guard
+				# runs; that hung the boot once. gpuup loads it by name.
+				mkdir -p /newroot/etc/modprobe.d
+				echo 'blacklist panfrost' > /newroot/etc/modprobe.d/hy320f-gpu.conf
+				U=/newroot/etc/systemd/system
+				cat > $U/hy320f-gpu.service <<'UNIT'
+[Unit]
+Description=HY320F Mali-G31 (Panfrost)
+After=local-fs.target systemd-udevd.service
+Before=getty@tty1.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gpuup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+				mkdir -p $U/multi-user.target.wants
+				ln -sf ../hy320f-gpu.service $U/multi-user.target.wants/hy320f-gpu.service
+			fi
+			cp /bin/busybox /newroot/usr/local/sbin/busybox 2>/dev/null
+			cat /tmp/wifiup.log /tmp/wifiup.out > /newroot/root/initramfs-wifi.log 2>/dev/null
+			mount --move /stick /newroot/media/stick
+			for p in /proc/[0-9]*; do
+				[ "${p#/proc/}" = 1 ] || kill -9 "${p#/proc/}" 2>/dev/null
+			done
+			mount --move /dev /newroot/dev
+			mount --move /sys /newroot/sys
+			mount --move /proc /newroot/proc
+			exec switch_root /newroot /sbin/init
+		done
+	}
+	# Host mode (and the Debian search) starts when no PC has enumerated
+	# the gadget within 20 s, or when a PC that was connected has been
+	# unplugged for 10 s (so the cable can be swapped to the hub anytime).
+	# Only "configured" counts as a PC: the musb UDC can stay in "default"
+	# after the cable is pulled (seen 2026-11-10), and a half-finished
+	# enumeration ("default"/"addressed") is no usable console either.
+	# The UDC can also stay "configured" after the cable moves from the PC
+	# to the hub (2026-11-16, Debian not found). musb's sysfs vbus (DEVCTL
+	# VBUS) shows whether a host powers the socket: the bus-powered hub
+	# does not, so "Vbus off" counts as unplugged as well.
+	vb=$(ls -d /sys/bus/platform/devices/musb-hdrc.*/vbus 2>/dev/null | head -1)
+	i=900; seen=0; auto=0; gone=0; while [ $i -gt 0 ]; do
+		st=$(cat /sys/class/udc/$udc/state 2>/dev/null)
+		vo=0; [ -n "$vb" ] && grep -q "^Vbus off" $vb 2>/dev/null && vo=1
+		case "$st" in configured) seen=1; if [ $vo = 1 ]; then gone=$((gone+1)); else gone=0; fi;;
+		default|addressed|suspended) seen=1; gone=$((gone+1));;
+		*) [ $seen = 1 ] && gone=$((gone+1));; esac
+		if [ $auto = 0 ] && { { [ $seen = 0 ] && [ $i -le 880 ]; } || [ $gone -ge 10 ]; }; then
+			auto=1; echo; /bin/usbhost
+		fi
+		[ $auto = 1 ] && [ $((i % 2)) = 0 ] && find_root
+		[ $auto = 0 ] && printf '\rUSB state: %-12s vbus %-3s reset in %3d s ' "${st:-?}" "$([ $vo = 1 ] && echo off || echo on)" $i
+		sleep 1; i=$((i-1))
+	done
+	reboot -f
+	sleep 5
+	echo b > /proc/sysrq-trigger
+fi
+if [ -e /etc/screen ]; then
+	# On-screen check (simplefb on the U-Boot logo buffer, docs/display.md):
+	# colour bands for 10 s, then a summary on fbcon for 60 s, then reset.
+	# After the reset misc slot_b has tries=0, so U-Boot falls back to slot A.
+	dmesg -n 1
+	for v in /sys/class/vtconsole/vtcon*; do
+		grep -q 'frame buffer' $v/name 2>/dev/null && echo 0 > $v/bind
+	done
+	[ -e /dev/fb0 ] && cat /etc/pattern.raw > /dev/fb0
+	sleep 10
+	for v in /sys/class/vtconsole/vtcon*; do
+		grep -q 'frame buffer' $v/name 2>/dev/null && echo 1 > $v/bind
+	done
+	clear
+	echo "=== HY320F mainline arm64 - screen console ==="
+	echo "$(uname -r)  $(uname -m)  up $(cut -d' ' -f1 /proc/uptime)s"
+	echo "CPUs online: $(cat /sys/devices/system/cpu/online)   $(grep MemTotal /proc/meminfo)"
+	echo "fb: $(cat /sys/class/graphics/fb0/name 2>/dev/null) $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+	echo "--- eMMC (read-only) ---"
+	for b in /sys/class/block/mmcblk*; do [ -e "$b" ] && blockdev --setro /dev/${b##*/} 2>/dev/null; done
+	dmesg | grep -iE 'mmc|sunxi-mmc' | cut -c1-110 | tail -5
+	ro=""; for b in /sys/class/block/mmcblk*; do [ -e "$b" ] && ro="$ro ${b##*/}=$(cat $b/ro)"; done
+	echo "ro:$ro" | cut -c1-118
+	names=""; n=0
+	for p in /sys/class/block/mmcblk0p*; do
+		[ -e "$p" ] || continue
+		nm=$(sed -n 's/^PARTNAME=//p' $p/uevent); n=$((n+1)); names="$names $nm"
+		case "$nm" in vbmeta_a|dtbo_a) echo "$nm $(timeout 15 md5sum /dev/${p##*/} | cut -c1-32)";; esac
+	done
+	echo "$n partitions:$names" | fold -w 118 | head -4
+	echo "expect vbmeta_a 95acfbe0d977e15c93b1e97bacc2ad2b dtbo_a b21d5644e1ef36befeaf15d42ce82db1"
+	echo "--- kernel warnings/errors ---"
+	dmesg | grep -iE 'error|fail|warn|unable|oops|bug' | cut -c1-110 | tail -8
+	i=60; while [ $i -gt 0 ]; do printf '\rreset in %2d s ' $i; sleep 1; i=$((i-1)); done
+	reboot -f
+	sleep 5
+	echo b > /proc/sysrq-trigger
+fi
+if [ -e /etc/smoke ]; then
+	# UART-less smoke test: no console to read, so the signal is timing.
+	# Reaching this line and resetting ~30 s later proves the kernel ran
+	# userspace. A panic hangs instead (CONFIG_PANIC_TIMEOUT=0). After the reset
+	# misc slot_b has tries=0, so U-Boot falls back to stock slot A.
+	echo "smoke test: rebooting in 30 s"
+	sleep 30
+	reboot -f
+	sleep 5
+	echo b > /proc/sysrq-trigger
+fi
+echo "Type 'poweroff -f' or power-cycle to return to Android (slot fallback)."
+exec setsid cttyhack sh

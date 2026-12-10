@@ -1,0 +1,10 @@
+Linux hy320f 6.18.62 #94 SMP PREEMPT Wed Nov 11 19:26:17 CET 2026 aarch64 GNU/Linux
+console=ttyS0,115200 console=tty0 fbcon=font:TER16x32 earlycon=uart8250,mmio32,0x02600000 keep_bootcon clk_ignore_unused loglevel=8 rdinit=/init h726_afbd.video=1 sunxi_cedrus.contiguous_capture=1
+Y
+40
+enabled=1 active=0 vblank=timer hold_ms=40
+commits=0 last_update_ns=0 afbd_counter_before=0 after=0
+MemAvailable:     386700 kB
+CmaTotal:         327680 kB
+CmaFree:           38640 kB
+tty1

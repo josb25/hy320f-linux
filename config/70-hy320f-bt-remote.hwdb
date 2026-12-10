@@ -1,0 +1,14 @@
+# HY320F "Bluetooth remote" (BLE HID, appearance 0x0180; reports vendor and
+# product 0000). Plasma Bigscreen navigates with Enter/Escape and ignores
+# KEY_SELECT/KEY_BACK; Home and the two extra keys are consumer usages the
+# kernel leaves unmapped (KEY_UNKNOWN).
+# The remote reports vendor/product 0000:0000 on some connections and its
+# Device Information IDs (1d5a:c081) on others; match both and the name.
+evdev:input:b0005v0000p0000*
+evdev:input:b0005v1D5ApC081*
+evdev:name:Bluetooth remote*:*
+ KEYBOARD_KEY_c0041=enter
+ KEYBOARD_KEY_c0224=esc
+ KEYBOARD_KEY_c0023=homepage
+ KEYBOARD_KEY_c00de=prog1
+ KEYBOARD_KEY_c00df=prog2

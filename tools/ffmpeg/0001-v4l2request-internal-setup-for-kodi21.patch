@@ -1,0 +1,65 @@
+diff --git a/libavcodec/hwconfig.h b/libavcodec/hwconfig.h
+index 159064a..098f270 100644
+--- a/libavcodec/hwconfig.h
++++ b/libavcodec/hwconfig.h
+@@ -79,8 +79,34 @@ void ff_hwaccel_uninit(AVCodecContext *avctx);
+     HW_CONFIG_HWACCEL(0, 0, 1, D3D11VA_VLD,  NONE,         ff_ ## codec ## _d3d11va_hwaccel)
+ #define HWACCEL_D3D12VA(codec) \
+     HW_CONFIG_HWACCEL(1, 1, 0, D3D12,        D3D12VA,      ff_ ## codec ## _d3d12va_hwaccel)
++/*
++ * Expose two configs for v4l2request:
++ *  1. AV_HWDEVICE_TYPE_DRM + INTERNAL: unmodified mpv (--hwdec=auto / drm)
++ *     and Kodi 21 only ask the VO for AV_HWDEVICE_TYPE_DRM (or INTERNAL).
++ *     ff_v4l2_request_init() replaces a missing or non-V4L2REQUEST device
++ *     with its own AV_HWDEVICE_TYPE_V4L2REQUEST context.
++ *  2. AV_HWDEVICE_TYPE_V4L2REQUEST: keeps explicit v4l2request callers
++ *     (ffmpeg CLI, Cobalt, Moonlight) and mid-stream ff_get_format()
++ *     re-negotiations (e.g. AirPlay rotation) working after the switch.
++ */
+ #define HWACCEL_V4L2REQUEST(codec) \
+-    HW_CONFIG_HWACCEL(1, 0, 0, DRM_PRIME,    V4L2REQUEST,  ff_ ## codec ## _v4l2request_hwaccel)
++    &(const AVCodecHWConfigInternal) { \
++        .public          = { \
++            .pix_fmt     = AV_PIX_FMT_DRM_PRIME, \
++            .methods     = AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX | \
++                           AV_CODEC_HW_CONFIG_METHOD_INTERNAL, \
++            .device_type = AV_HWDEVICE_TYPE_DRM, \
++        }, \
++        .hwaccel         = &ff_ ## codec ## _v4l2request_hwaccel, \
++    }, \
++    &(const AVCodecHWConfigInternal) { \
++        .public          = { \
++            .pix_fmt     = AV_PIX_FMT_DRM_PRIME, \
++            .methods     = AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX, \
++            .device_type = AV_HWDEVICE_TYPE_V4L2REQUEST, \
++        }, \
++        .hwaccel         = &ff_ ## codec ## _v4l2request_hwaccel, \
++    }
+ 
+ #define HW_CONFIG_ENCODER(device, frames, ad_hoc, format, device_type_) \
+     &(const AVCodecHWConfigInternal) { \
+diff --git a/libavcodec/v4l2_request.c b/libavcodec/v4l2_request.c
+index 36eec85..396e6cd 100644
+--- a/libavcodec/v4l2_request.c
++++ b/libavcodec/v4l2_request.c
+@@ -724,6 +724,20 @@ int ff_v4l2_request_init(AVCodecContext *avctx,
+         ctx->output[i].request_fd = -1;
+     }
+ 
++    // No device from the application (INTERNAL, e.g. Kodi 21) or a DRM
++    // render device (unmodified mpv --hwdec=auto/drm): create a V4L2REQUEST
++    // device internally for Cedrus decode.
++    if (!avctx->hw_frames_ctx &&
++        (!avctx->hw_device_ctx ||
++         ((AVHWDeviceContext *)avctx->hw_device_ctx->data)->type != AV_HWDEVICE_TYPE_V4L2REQUEST)) {
++        av_buffer_unref(&avctx->hw_device_ctx);
++        ret = av_hwdevice_ctx_create(&avctx->hw_device_ctx,
++                                     AV_HWDEVICE_TYPE_V4L2REQUEST,
++                                     NULL, NULL, 0);
++        if (ret < 0)
++            goto fail;
++    }
++
+     // Create frames context and allocate initial CAPTURE buffers
+     ret = ff_decode_get_hw_frames_ctx(avctx, AV_HWDEVICE_TYPE_V4L2REQUEST);
+     if (ret < 0)

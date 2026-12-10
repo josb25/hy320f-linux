@@ -1,0 +1,10 @@
+[Unit]
+Description=HY320F: mark this Linux boot successful a minute after start
+# A Linux that hangs or resets before then is not marked: U-Boot counts its
+# tries down and falls back to Android.
+
+[Timer]
+OnBootSec=60
+
+[Install]
+WantedBy=timers.target

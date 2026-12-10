@@ -1,0 +1,60 @@
+{
+  "pass": true,
+  "renderer": "Mali-G31 MC1 (Panfrost)",
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "decode": "v4l2request",
+  "player_sha256": "ee6bfb186aab3655bf964cfd1065eae5bc1a2732818337c3c7b01d32169d55bb",
+  "fixture_sha256": "ca87b2bd88e8748098e6d04d97b7de2d68466abc2b6cb8ab2183a7bbfe905a0f",
+  "analytic_bar_centers": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      10,
+      10,
+      10
+    ],
+    [
+      29,
+      30,
+      30
+    ],
+    [
+      88,
+      88,
+      88
+    ],
+    [
+      214,
+      215,
+      214
+    ],
+    [
+      240,
+      240,
+      240
+    ],
+    [
+      252,
+      252,
+      252
+    ],
+    [
+      255,
+      255,
+      255
+    ]
+  ],
+  "absolute_channel_difference_counts": {
+    "0": 6125297,
+    "1": 95503
+  },
+  "max_8bit_channel_difference": 1,
+  "analytic_rgb_sha256": "ee556d32e0817e9cf6565bd363d68f85b7a404f8dbdbc09e1b6ecfd0f8d733cf",
+  "lut_rgb_sha256": "9da651f079a3eebac63222c831bc6be6839e39f2a57c60dce372fad3be3028e3"
+}

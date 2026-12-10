@@ -1,0 +1,139 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "result": "PASS",
+  "case_count": 24,
+  "cases": [
+    {
+      "seed": 0,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 1,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 255,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 1431655765,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2863311530,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 4294967295,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 4262543824,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 1633460550,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2691456013,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 3457030032,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 487490602,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2451467514,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2704448430,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2154735974,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2546496884,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 952379926,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2132633547,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 3665396188,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 3108616300,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 4124050888,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 3257198327,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 2769760189,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 1968831050,
+      "bins_compared": 256,
+      "fields_compared": 6
+    },
+    {
+      "seed": 3152851073,
+      "bins_compared": 256,
+      "fields_compared": 6
+    }
+  ],
+  "sha256": {
+    "h726-hdr-hist.h": "7d6fa35a86867ee40feaee1e531d3d847ff0dd68ced71b25c02f2ac439d0016e",
+    "test-hist.c": "6f38cadfbed8f7e749dc65b4e4d3db63f3085f7ad36dd9ebc125995af60c9a72",
+    "emu.py": "9f9df80cb564e2f702034eb65af8d50145647e9799ef0519c8f7c378b0292de2",
+    "lib_dp_app.so": "8c2d78fccd504ba4444b8d107b89ebdf6a9185397aee43613b7cb7d57dfface9",
+    "check-hist-native.py": "0d2c98bd082f4d052b972efef9bfb54d6d5ba285434f98136718b6b01ad6d0ee"
+  },
+  "limits": [
+    "simulated register RAM; actual latch/count/coherency semantics unvalidated",
+    "no live histogram captured; synthetic bins do not establish HDR correctness"
+  ]
+}

@@ -1,0 +1,2141 @@
+{
+  "offline_only": true,
+  "applied_to_hardware": false,
+  "library_sha256": "c4ba717c62aef0be59e9130365b5bcd40112c43b423eaf042dccd1f8103f7e39",
+  "register_helper_sha256": "83ffddab565dea2af36c1f3ad16a908b31c4941f5fbe356a8a32477cf29700e6",
+  "controls": [
+    {
+      "name": "port_select",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              0
+            ],
+            [
+              109314934,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 0,
+            "06840376": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              63
+            ],
+            [
+              109314934,
+              252
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 63,
+            "06840376": 252
+          }
+        }
+      ]
+    },
+    {
+      "name": "port_select",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 64
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              64
+            ],
+            [
+              109314934,
+              1
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 64,
+            "06840376": 1
+          }
+        },
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 64
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              127
+            ],
+            [
+              109314934,
+              253
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 127,
+            "06840376": 253
+          }
+        }
+      ]
+    },
+    {
+      "name": "port_select",
+      "argument": 2,
+      "traces": [
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            2
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 128
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 2
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              128
+            ],
+            [
+              109314934,
+              2
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 128,
+            "06840376": 2
+          }
+        },
+        {
+          "function": "hdmirx_drv_port_select",
+          "address": 59888,
+          "arguments": [
+            2
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 192,
+              "value": 128
+            },
+            {
+              "bank": "link",
+              "offset": 886,
+              "mask": 3,
+              "value": 2
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109054193,
+              191
+            ],
+            [
+              109314934,
+              254
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 191,
+            "06840376": 254
+          }
+        }
+      ]
+    },
+    {
+      "name": "phy_reset",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_phy_reset",
+          "address": 60036,
+          "arguments": [],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 192,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2300,
+              "mask": 16,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2300,
+              "mask": 16,
+              "value": 16
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314048,
+              0
+            ],
+            [
+              109054204,
+              0
+            ],
+            [
+              109054204,
+              16
+            ]
+          ],
+          "final_bytes": {
+            "068008fc": 16,
+            "06840000": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_phy_reset",
+          "address": 60036,
+          "arguments": [],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 192,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2300,
+              "mask": 16,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2300,
+              "mask": 16,
+              "value": 16
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314048,
+              63
+            ],
+            [
+              109054204,
+              239
+            ],
+            [
+              109054204,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "068008fc": 255,
+            "06840000": 63
+          }
+        }
+      ]
+    },
+    {
+      "name": "aec",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_aec_enable",
+          "address": 59316,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 437,
+              "mask": 16,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 4
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314485,
+              0
+            ],
+            [
+              109314481,
+              0
+            ],
+            [
+              109314481,
+              4
+            ]
+          ],
+          "final_bytes": {
+            "068401b1": 4,
+            "068401b5": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_aec_enable",
+          "address": 59316,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 437,
+              "mask": 16,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 4
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314485,
+              239
+            ],
+            [
+              109314481,
+              227
+            ],
+            [
+              109314481,
+              231
+            ]
+          ],
+          "final_bytes": {
+            "068401b1": 231,
+            "068401b5": 239
+          }
+        }
+      ]
+    },
+    {
+      "name": "aec",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_aec_enable",
+          "address": 59316,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 437,
+              "mask": 16,
+              "value": 16
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 4
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314485,
+              16
+            ],
+            [
+              109314481,
+              0
+            ],
+            [
+              109314481,
+              4
+            ]
+          ],
+          "final_bytes": {
+            "068401b1": 4,
+            "068401b5": 16
+          }
+        },
+        {
+          "function": "hdmirx_drv_aec_enable",
+          "address": 59316,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 437,
+              "mask": 16,
+              "value": 16
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 433,
+              "mask": 28,
+              "value": 4
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 3,
+          "native_writes": [
+            [
+              109314485,
+              255
+            ],
+            [
+              109314481,
+              227
+            ],
+            [
+              109314481,
+              231
+            ]
+          ],
+          "final_bytes": {
+            "068401b1": 231,
+            "068401b5": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "irq",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_irq_enable",
+          "address": 67892,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 6,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 16,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 22,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 12,
+              "mask": 7,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 13,
+              "mask": 143,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 11,
+              "mask": 32,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 22,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 33,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 6,
+          "native_writes": [
+            [
+              109314054,
+              0
+            ],
+            [
+              109314064,
+              0
+            ],
+            [
+              109314066,
+              0
+            ],
+            [
+              109314060,
+              0
+            ],
+            [
+              109314061,
+              0
+            ],
+            [
+              109314059,
+              0
+            ],
+            [
+              109314070,
+              0
+            ],
+            [
+              109314066,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "06840006": 0,
+            "0684000b": 0,
+            "0684000c": 0,
+            "0684000d": 0,
+            "06840010": 0,
+            "06840012": 0,
+            "06840016": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_irq_enable",
+          "address": 67892,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 6,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 16,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 22,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 12,
+              "mask": 7,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 13,
+              "mask": 143,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 11,
+              "mask": 32,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 22,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 33,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 6,
+          "native_writes": [
+            [
+              109314054,
+              0
+            ],
+            [
+              109314064,
+              0
+            ],
+            [
+              109314066,
+              233
+            ],
+            [
+              109314060,
+              248
+            ],
+            [
+              109314061,
+              112
+            ],
+            [
+              109314059,
+              223
+            ],
+            [
+              109314070,
+              254
+            ],
+            [
+              109314066,
+              200
+            ]
+          ],
+          "final_bytes": {
+            "06840006": 0,
+            "0684000b": 223,
+            "0684000c": 248,
+            "0684000d": 112,
+            "06840010": 0,
+            "06840012": 200,
+            "06840016": 254
+          }
+        }
+      ]
+    },
+    {
+      "name": "irq",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_irq_enable",
+          "address": 67892,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 6,
+              "mask": 106,
+              "value": 106
+            },
+            {
+              "bank": "link",
+              "offset": 16,
+              "mask": 77,
+              "value": 77
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 22,
+              "value": 22
+            },
+            {
+              "bank": "link",
+              "offset": 12,
+              "mask": 7,
+              "value": 7
+            },
+            {
+              "bank": "link",
+              "offset": 13,
+              "mask": 143,
+              "value": 143
+            },
+            {
+              "bank": "link",
+              "offset": 11,
+              "mask": 32,
+              "value": 32
+            },
+            {
+              "bank": "link",
+              "offset": 22,
+              "mask": 1,
+              "value": 1
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 33,
+              "value": 33
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 8,
+          "native_writes": [
+            [
+              109314054,
+              106
+            ],
+            [
+              109314064,
+              77
+            ],
+            [
+              109314066,
+              22
+            ],
+            [
+              109314060,
+              7
+            ],
+            [
+              109314061,
+              143
+            ],
+            [
+              109314059,
+              32
+            ],
+            [
+              109314070,
+              1
+            ],
+            [
+              109314066,
+              55
+            ]
+          ],
+          "final_bytes": {
+            "06840006": 106,
+            "0684000b": 32,
+            "0684000c": 7,
+            "0684000d": 143,
+            "06840010": 77,
+            "06840012": 55,
+            "06840016": 1
+          }
+        },
+        {
+          "function": "hdmirx_drv_irq_enable",
+          "address": 67892,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 6,
+              "mask": 106,
+              "value": 106
+            },
+            {
+              "bank": "link",
+              "offset": 16,
+              "mask": 77,
+              "value": 77
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 22,
+              "value": 22
+            },
+            {
+              "bank": "link",
+              "offset": 12,
+              "mask": 7,
+              "value": 7
+            },
+            {
+              "bank": "link",
+              "offset": 13,
+              "mask": 143,
+              "value": 143
+            },
+            {
+              "bank": "link",
+              "offset": 11,
+              "mask": 32,
+              "value": 32
+            },
+            {
+              "bank": "link",
+              "offset": 22,
+              "mask": 1,
+              "value": 1
+            },
+            {
+              "bank": "link",
+              "offset": 18,
+              "mask": 33,
+              "value": 33
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 8,
+          "native_writes": [
+            [
+              109314054,
+              255
+            ],
+            [
+              109314064,
+              255
+            ],
+            [
+              109314066,
+              255
+            ],
+            [
+              109314060,
+              255
+            ],
+            [
+              109314061,
+              255
+            ],
+            [
+              109314059,
+              255
+            ],
+            [
+              109314070,
+              255
+            ],
+            [
+              109314066,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "06840006": 255,
+            "0684000b": 255,
+            "0684000c": 255,
+            "0684000d": 255,
+            "06840010": 255,
+            "06840012": 255,
+            "06840016": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "tmds_reset",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_reset_tmds",
+          "address": 61240,
+          "arguments": [],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 64,
+              "value": 64
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314048,
+              64
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 64
+          }
+        },
+        {
+          "function": "hdmirx_drv_reset_tmds",
+          "address": 61240,
+          "arguments": [],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 64,
+              "value": 64
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314048,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "tmds_release",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_release_tmds",
+          "address": 61344,
+          "arguments": [],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 64,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314048,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_release_tmds",
+          "address": 61344,
+          "arguments": [],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 64,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314048,
+              191
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 191
+          }
+        }
+      ]
+    },
+    {
+      "name": "idclk_toggle",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_toggle_pd_idclk",
+          "address": 61448,
+          "arguments": [],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 128,
+              "value": 128
+            },
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 128,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109314048,
+              128
+            ],
+            [
+              109314048,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_toggle_pd_idclk",
+          "address": 61448,
+          "arguments": [],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 128,
+              "value": 128
+            },
+            {
+              "bank": "link",
+              "offset": 0,
+              "mask": 128,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 2,
+          "native_writes": [
+            [
+              109314048,
+              255
+            ],
+            [
+              109314048,
+              127
+            ]
+          ],
+          "final_bytes": {
+            "06840000": 127
+          }
+        }
+      ]
+    },
+    {
+      "name": "sync_output",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_sync_enable_output",
+          "address": 60464,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 64,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_sync_enable_output",
+          "address": 60464,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 64,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              191
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 191
+          }
+        }
+      ]
+    },
+    {
+      "name": "sync_output",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_sync_enable_output",
+          "address": 60464,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 64,
+              "value": 64
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              64
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 64
+          }
+        },
+        {
+          "function": "hdmirx_drv_sync_enable_output",
+          "address": 60464,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 64,
+              "value": 64
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "video_output",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_video_enable_output",
+          "address": 60324,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 1,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_video_enable_output",
+          "address": 60324,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 1,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              254
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 254
+          }
+        }
+      ]
+    },
+    {
+      "name": "video_output",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_video_enable_output",
+          "address": 60324,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 1,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              1
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 1
+          }
+        },
+        {
+          "function": "hdmirx_drv_video_enable_output",
+          "address": 60324,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 29,
+              "mask": 1,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314077,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "0684001d": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "icg",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_icg_enable",
+          "address": 60508,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 4116,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4117,
+              "mask": 127,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4118,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4119,
+              "mask": 63,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 1,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 5,
+          "native_writes": [
+            [
+              109318164,
+              0
+            ],
+            [
+              109318165,
+              0
+            ],
+            [
+              109318166,
+              0
+            ],
+            [
+              109318167,
+              0
+            ],
+            [
+              109054193,
+              1
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 1,
+            "06841014": 0,
+            "06841015": 0,
+            "06841016": 0,
+            "06841017": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_icg_enable",
+          "address": 60508,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 4116,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4117,
+              "mask": 127,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4118,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 4119,
+              "mask": 63,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 1,
+              "value": 1
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 5,
+          "native_writes": [
+            [
+              109318164,
+              254
+            ],
+            [
+              109318165,
+              128
+            ],
+            [
+              109318166,
+              0
+            ],
+            [
+              109318167,
+              192
+            ],
+            [
+              109054193,
+              255
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 255,
+            "06841014": 254,
+            "06841015": 128,
+            "06841016": 0,
+            "06841017": 192
+          }
+        }
+      ]
+    },
+    {
+      "name": "icg",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_icg_enable",
+          "address": 60508,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 4116,
+              "mask": 1,
+              "value": 1
+            },
+            {
+              "bank": "link",
+              "offset": 4117,
+              "mask": 127,
+              "value": 127
+            },
+            {
+              "bank": "link",
+              "offset": 4118,
+              "mask": 255,
+              "value": 255
+            },
+            {
+              "bank": "link",
+              "offset": 4119,
+              "mask": 63,
+              "value": 63
+            },
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 1,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 5,
+          "native_writes": [
+            [
+              109318164,
+              1
+            ],
+            [
+              109318165,
+              127
+            ],
+            [
+              109318166,
+              255
+            ],
+            [
+              109318167,
+              63
+            ],
+            [
+              109054193,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 0,
+            "06841014": 1,
+            "06841015": 127,
+            "06841016": 255,
+            "06841017": 63
+          }
+        },
+        {
+          "function": "hdmirx_drv_icg_enable",
+          "address": 60508,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 4116,
+              "mask": 1,
+              "value": 1
+            },
+            {
+              "bank": "link",
+              "offset": 4117,
+              "mask": 127,
+              "value": 127
+            },
+            {
+              "bank": "link",
+              "offset": 4118,
+              "mask": 255,
+              "value": 255
+            },
+            {
+              "bank": "link",
+              "offset": 4119,
+              "mask": 63,
+              "value": 63
+            },
+            {
+              "bank": "phy",
+              "offset": 2289,
+              "mask": 1,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 5,
+          "native_writes": [
+            [
+              109318164,
+              255
+            ],
+            [
+              109318165,
+              255
+            ],
+            [
+              109318166,
+              255
+            ],
+            [
+              109318167,
+              255
+            ],
+            [
+              109054193,
+              254
+            ]
+          ],
+          "final_bytes": {
+            "068008f1": 254,
+            "06841014": 255,
+            "06841015": 255,
+            "06841016": 255,
+            "06841017": 255
+          }
+        }
+      ]
+    },
+    {
+      "name": "output_channel",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_phy_set_output_channel",
+          "address": 59956,
+          "arguments": [
+            0
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 411,
+              "mask": 252,
+              "value": 144
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314459,
+              144
+            ]
+          ],
+          "final_bytes": {
+            "0684019b": 144
+          }
+        },
+        {
+          "function": "hdmirx_drv_phy_set_output_channel",
+          "address": 59956,
+          "arguments": [
+            0
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 411,
+              "mask": 252,
+              "value": 144
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314459,
+              147
+            ]
+          ],
+          "final_bytes": {
+            "0684019b": 147
+          }
+        }
+      ]
+    },
+    {
+      "name": "output_channel",
+      "argument": 1,
+      "traces": [
+        {
+          "function": "hdmirx_drv_phy_set_output_channel",
+          "address": 59956,
+          "arguments": [
+            1
+          ],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 411,
+              "mask": 252,
+              "value": 36
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314459,
+              36
+            ]
+          ],
+          "final_bytes": {
+            "0684019b": 36
+          }
+        },
+        {
+          "function": "hdmirx_drv_phy_set_output_channel",
+          "address": 59956,
+          "arguments": [
+            1
+          ],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 411,
+              "mask": 252,
+              "value": 36
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 1,
+          "native_writes": [
+            [
+              109314459,
+              39
+            ]
+          ],
+          "final_bytes": {
+            "0684019b": 39
+          }
+        }
+      ]
+    },
+    {
+      "name": "scdc_reset",
+      "argument": 0,
+      "traces": [
+        {
+          "function": "hdmirx_drv_scdc_reset",
+          "address": 60120,
+          "arguments": [],
+          "seed": 0,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 514,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 528,
+              "mask": 7,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 544,
+              "mask": 3,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 545,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 560,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 576,
+              "mask": 15,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 704,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 311,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2291,
+              "mask": 255,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 6,
+          "native_writes": [
+            [
+              109314562,
+              0
+            ],
+            [
+              109314576,
+              0
+            ],
+            [
+              109314592,
+              0
+            ],
+            [
+              109314593,
+              0
+            ],
+            [
+              109314608,
+              0
+            ],
+            [
+              109314624,
+              0
+            ],
+            [
+              109314752,
+              0
+            ],
+            [
+              109314359,
+              0
+            ],
+            [
+              109054195,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "068008f3": 0,
+            "06840137": 0,
+            "06840202": 0,
+            "06840210": 0,
+            "06840220": 0,
+            "06840221": 0,
+            "06840230": 0,
+            "06840240": 0,
+            "068402c0": 0
+          }
+        },
+        {
+          "function": "hdmirx_drv_scdc_reset",
+          "address": 60120,
+          "arguments": [],
+          "seed": 255,
+          "operations": [
+            {
+              "bank": "link",
+              "offset": 514,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 528,
+              "mask": 7,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 544,
+              "mask": 3,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 545,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 560,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 576,
+              "mask": 15,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 704,
+              "mask": 255,
+              "value": 0
+            },
+            {
+              "bank": "link",
+              "offset": 311,
+              "mask": 1,
+              "value": 0
+            },
+            {
+              "bank": "phy",
+              "offset": 2291,
+              "mask": 255,
+              "value": 0
+            }
+          ],
+          "reads": [],
+          "eq_coefficients": null,
+          "native_register_helpers": true,
+          "native_io_reads": 6,
+          "native_writes": [
+            [
+              109314562,
+              0
+            ],
+            [
+              109314576,
+              248
+            ],
+            [
+              109314592,
+              252
+            ],
+            [
+              109314593,
+              254
+            ],
+            [
+              109314608,
+              254
+            ],
+            [
+              109314624,
+              240
+            ],
+            [
+              109314752,
+              0
+            ],
+            [
+              109314359,
+              254
+            ],
+            [
+              109054195,
+              0
+            ]
+          ],
+          "final_bytes": {
+            "068008f3": 0,
+            "06840137": 254,
+            "06840202": 0,
+            "06840210": 248,
+            "06840220": 252,
+            "06840221": 254,
+            "06840230": 254,
+            "06840240": 240,
+            "068402c0": 0
+          }
+        }
+      ]
+    }
+  ],
+  "rejected": [],
+  "limits": [
+    "byte-RAM simulation does not model hardware side effects or settle times",
+    "no clocks/reset ownership, source timing or complete state execution"
+  ]
+}

@@ -1,0 +1,5 @@
+mode=prepare (no scanout changes) path=direct PRIME import max_frames=100; hardware decode required
+[AVHWFramesContext @ 0xaaaac4e24c00] Using V4L2 media driver cedrus (6.18.62) for S265
+Failed: Invalid argument. No automatic software-decode fallback.
+frames=0 wall=0.049 s cpu=0.048 s sample_hash=0000000000000000 result=1
+direct_import_exit=1

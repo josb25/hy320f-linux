@@ -1,0 +1,8 @@
+import("//starboard/linux/shared/platform_configuration/configuration.gni")
+
+gl_type = "system_gles2"
+sb_is_evergreen_compatible = true
+sb_evergreen_compatible_use_libunwind = true
+sabi_path = "//starboard/sabi/arm64/sabi-v$sb_api_version.json"
+enable_iamf_decode = false
+nasm_exists = false
