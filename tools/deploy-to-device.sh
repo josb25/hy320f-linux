@@ -122,6 +122,7 @@ systemctl enable hy320f-bt-autoconnect.service >/dev/null 2>&1 || true
 systemctl reload NetworkManager || true
 iw dev wlan0 set power_save off 2>/dev/null || true
 systemctl restart bluetooth || true
+systemctl start --no-block hy320f-bt-autoconnect.service || true
 systemctl reset-failed hy320f-session >/dev/null 2>&1 || true
 systemctl restart hy320f-session
 
