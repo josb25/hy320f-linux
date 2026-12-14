@@ -18,6 +18,23 @@ import time
 CODEC = "/proc/asound/Codec"
 MSP_CARD = "/proc/asound/H726MSP"
 FIRMWARE = "/lib/firmware/h726/msp-patch.bin"
+WIREPLUMBER_DISABLE_APB = "/etc/wireplumber/wireplumber.conf.d/60-hy320f-disable-apb.conf"
+DISABLE_APB_CONTENT = """# Managed by hy320f-audio-route: while the codec DAC takes I2S from the MSP DSP,
+# the codec's own APB PCM sink is disconnected; disable it so PipeWire never
+# falls back to it and stalls A/V sync.
+monitor.alsa.rules = [
+  {
+    matches = [
+      { node.name = "~alsa_output\\\\.platform-2030000\\\\.codec\\\\..*" }
+    ]
+    actions = {
+      update-props = {
+        node.disabled = true
+      }
+    }
+  }
+]
+"""
 SNDRV_CTL_IOCTL_ELEM_WRITE = 0xC4C85513  # _IOWR('U', 0x13, 1224 bytes)
 
 
@@ -66,6 +83,26 @@ def set_dac_source(card, use_i2s):
         os.close(fd)
 
 
+def sync_wireplumber_apb(use_i2s):
+    if use_i2s:
+        try:
+            with open(WIREPLUMBER_DISABLE_APB, "r", encoding="utf-8") as f:
+                if f.read() == DISABLE_APB_CONTENT:
+                    return
+        except FileNotFoundError:
+            pass
+        os.makedirs(os.path.dirname(WIREPLUMBER_DISABLE_APB), exist_ok=True)
+        tmp = WIREPLUMBER_DISABLE_APB + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(DISABLE_APB_CONTENT)
+        os.replace(tmp, WIREPLUMBER_DISABLE_APB)
+    else:
+        try:
+            os.remove(WIREPLUMBER_DISABLE_APB)
+        except FileNotFoundError:
+            pass
+
+
 def main():
     if not wait_for(CODEC, 20):
         print("no codec card", file=sys.stderr)
@@ -74,6 +111,7 @@ def main():
     # The DSP needs its firmware; with it, give the module time to load it.
     use_i2s = os.path.exists(FIRMWARE) and wait_bridge(20)
     set_dac_source(card, use_i2s)
+    sync_wireplumber_apb(use_i2s)
     print("DAC Source:", "I2S (MSP DSP)" if use_i2s else "APB (codec FIFO)")
     return 0
 

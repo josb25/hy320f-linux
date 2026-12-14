@@ -1,6 +1,7 @@
 [Unit]
 Description=HY320F codec DAC source (MSP DSP or codec FIFO)
 After=sound.target systemd-modules-load.service
+Before=hy320f-session.service
 
 [Service]
 Type=oneshot
