@@ -1,0 +1,37 @@
+#!/bin/bash
+# Reconnect paired + trusted Bluetooth A2DP audio sinks on boot once BlueZ is
+# powered and PipeWire/WirePlumber has registered its A2DP Audio Source endpoint.
+set -uo pipefail
+
+A2DP_SOURCE_UUID="0000110a-0000-1000-8000-00805f9b34fb"
+A2DP_SINK_UUID="0000110b-0000-1000-8000-00805f9b34fb"
+
+ready=0
+for _ in $(seq 1 15); do
+    show_out="$(bluetoothctl show 2>/dev/null || true)"
+    if printf '%s\n' "$show_out" | grep -q 'Powered: yes' &&
+        printf '%s\n' "$show_out" | grep -q "$A2DP_SOURCE_UUID"; then
+        ready=1
+        break
+    fi
+    sleep 1
+done
+
+if [ "$ready" -ne 1 ]; then
+    echo "[bt-autoconnect] controller or PipeWire A2DP endpoint not ready after 15s"
+    exit 0
+fi
+
+while read -r _ mac _; do
+    [ -n "$mac" ] || continue
+    info="$(bluetoothctl info "$mac" 2>/dev/null || true)"
+    printf '%s\n' "$info" | grep -q 'Trusted: yes' || continue
+    printf '%s\n' "$info" | grep -q 'Blocked: no' || continue
+    printf '%s\n' "$info" | grep -q 'Connected: no' || continue
+    printf '%s\n' "$info" | grep -q "$A2DP_SINK_UUID" || continue
+
+    echo "[bt-autoconnect] connecting trusted A2DP sink $mac"
+    timeout 8 bluetoothctl connect "$mac" || true
+done < <(bluetoothctl devices Paired 2>/dev/null || true)
+
+exit 0

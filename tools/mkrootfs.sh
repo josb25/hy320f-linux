@@ -375,6 +375,9 @@ printf 'ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev\nupdate_config=1\nco
 chmod 600 $R/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
 # Pairing agent: controllers and headsets pair without a PIN.
 install -m644 "$HERE/../config/hy320f-bt-agent.service" $R/etc/systemd/system/
+install -D -m755 "$HERE/hy320f-bt-autoconnect" $R/usr/local/sbin/hy320f-bt-autoconnect
+install -m644 "$HERE/../config/hy320f-bt-autoconnect.service" $R/etc/systemd/system/
+chroot $R systemctl enable hy320f-bt-autoconnect >/dev/null 2>&1 || true
 # WirePlumber soft-mixer: prevents H726 internal codec mute DMA stall; the
 # MSP DSP's playback PCM is the default speaker when it exists.
 install -D -m644 "$HERE/../config/wireplumber/50-hy320f-soft-mixer.conf" \

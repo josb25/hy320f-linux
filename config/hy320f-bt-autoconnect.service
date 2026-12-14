@@ -1,0 +1,11 @@
+[Unit]
+Description=HY320F: reconnect paired and trusted Bluetooth audio sinks after boot
+After=bluetooth.service hy320f-bt-agent.service hy320f-session.service
+Wants=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hy320f-bt-autoconnect
+
+[Install]
+WantedBy=multi-user.target
