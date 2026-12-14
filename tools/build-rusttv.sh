@@ -48,6 +48,9 @@ export PKG_CONFIG_LIBDIR="/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgcon
 
 echo ">> building rusttv-launcher-linux and rusttv-portal (aarch64-unknown-linux-gnu)"
 cd "$RUSTTV_DIR"
+if command -v rustup >/dev/null 2>&1; then
+	rustup target add aarch64-unknown-linux-gnu
+fi
 cargo build --release \
 	--target aarch64-unknown-linux-gnu \
 	-p rusttv-launcher \
