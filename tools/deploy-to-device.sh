@@ -1,0 +1,127 @@
+#!/bin/bash
+# Deploy tested HY320F configs, services, and built RustTV launcher to a live projector.
+# Usage: ./tools/deploy-to-device.sh [root@hy320f.local] [--allow-dirty]
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+RUSTTV_DIR="${RUSTTV_DIR:-$(cd "$ROOT/.." && pwd)/rusttv}"
+
+TARGET="root@hy320f.local"
+ALLOW_DIRTY=0
+for arg in "$@"; do
+    case "$arg" in
+        --allow-dirty) ALLOW_DIRTY=1 ;;
+        -h|--help)
+            echo "usage: $0 [root@hy320f.local] [--allow-dirty]"
+            exit 0
+            ;;
+        *) TARGET="$arg" ;;
+    esac
+done
+
+check_repo() {
+    local dir="$1" expected_branch="$2" name="$3"
+    local branch dirty
+    branch="$(git -C "$dir" rev-parse --abbrev-ref HEAD)"
+    if [ "$branch" != "$expected_branch" ]; then
+        echo "error: $name is on branch '$branch', expected '$expected_branch'" >&2
+        exit 1
+    fi
+    dirty="$(git -C "$dir" status --porcelain)"
+    if [ -n "$dirty" ] && [ "$ALLOW_DIRTY" -ne 1 ]; then
+        echo "error: $name has uncommitted changes (commit first or pass --allow-dirty):" >&2
+        printf '%s\n' "$dirty" >&2
+        exit 1
+    fi
+}
+
+check_repo "$ROOT" "main" "hy320f-linux"
+LINUX_BRANCH="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+LINUX_SHA="$(git -C "$ROOT" rev-parse --short HEAD)"
+[ -n "$(git -C "$ROOT" status --porcelain)" ] && LINUX_SHA="${LINUX_SHA}-dirty"
+
+RUSTTV_BRANCH="unknown"
+RUSTTV_SHA="unknown"
+if [ -d "$RUSTTV_DIR/.git" ]; then
+    check_repo "$RUSTTV_DIR" "hy320f" "rusttv"
+    RUSTTV_BRANCH="$(git -C "$RUSTTV_DIR" rev-parse --abbrev-ref HEAD)"
+    RUSTTV_SHA="$(git -C "$RUSTTV_DIR" rev-parse --short HEAD)"
+    [ -n "$(git -C "$RUSTTV_DIR" status --porcelain)" ] && RUSTTV_SHA="${RUSTTV_SHA}-dirty"
+
+    if [ -f "$ROOT/rusttv.rev" ]; then
+        PINNED="$(tr -d '[:space:]' < "$ROOT/rusttv.rev")"
+        ACTUAL="$(git -C "$RUSTTV_DIR" rev-parse HEAD)"
+        if [ "$PINNED" != "$ACTUAL" ] && [ "$ALLOW_DIRTY" -ne 1 ]; then
+            echo "error: rusttv HEAD ($ACTUAL) does not match hy320f-linux/rusttv.rev ($PINNED)" >&2
+            exit 1
+        fi
+    fi
+fi
+
+STAGE="$(mktemp -d /tmp/hy320f-deploy.XXXXXX)"
+cleanup() { rm -rf "$STAGE"; }
+trap cleanup EXIT
+
+install -D -m755 "$ROOT/tools/hy320f-audio-route" "$STAGE/usr/local/sbin/hy320f-audio-route"
+install -D -m644 "$ROOT/config/hy320f-audio-route.service" "$STAGE/etc/systemd/system/hy320f-audio-route.service"
+install -D -m644 "$ROOT/config/NetworkManager/50-hy320f-wifi.conf" "$STAGE/etc/NetworkManager/conf.d/hy320f-wifi.conf"
+install -D -m644 "$ROOT/config/bluetooth/main.conf" "$STAGE/etc/bluetooth/main.conf"
+install -D -m755 "$ROOT/tools/hy320f-bt-autoconnect" "$STAGE/usr/local/sbin/hy320f-bt-autoconnect"
+install -D -m644 "$ROOT/config/hy320f-bt-autoconnect.service" "$STAGE/etc/systemd/system/hy320f-bt-autoconnect.service"
+install -D -m644 "$ROOT/config/rusttv/hy320f-device.toml" "$STAGE/etc/rusttv/device.d/hy320f.toml"
+install -D -m644 "$ROOT/config/rusttv/linux.toml" "$STAGE/home/tv/.config/rusttv/linux.toml"
+install -D -m755 "$ROOT/tools/smoke-test.sh" "$STAGE/usr/local/bin/hy320f-smoke-test"
+
+HAS_LAUNCHER=0
+if [ -x "$ROOT/out/rusttv/rusttv-launcher-linux" ]; then
+    HAS_LAUNCHER=1
+    install -D -m755 "$ROOT/out/rusttv/rusttv-launcher-linux" "$STAGE/usr/local/bin/rusttv-launcher-linux.new"
+fi
+
+HAS_THEMES=0
+if [ -d "$ROOT/out/rusttv/themes" ]; then
+    HAS_THEMES=1
+    mkdir -p "$STAGE/home/tv/.config/rusttv/themes"
+    cp -a "$ROOT/out/rusttv/themes/." "$STAGE/home/tv/.config/rusttv/themes/"
+fi
+
+cat > "$STAGE/etc/hy320f-version" <<EOF
+hy320f-linux: ${LINUX_BRANCH}@${LINUX_SHA}
+rusttv: ${RUSTTV_BRANCH}@${RUSTTV_SHA}
+deployed: $(date -Iseconds)
+EOF
+
+echo ">> deploying to $TARGET (hy320f-linux ${LINUX_BRANCH}@${LINUX_SHA}, rusttv ${RUSTTV_BRANCH}@${RUSTTV_SHA})"
+tar -C "$STAGE" -cf - . | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner'
+
+ssh "$TARGET" bash -s "$HAS_LAUNCHER" "$HAS_THEMES" <<'REMOTE'
+set -euo pipefail
+HAS_LAUNCHER="$1"
+HAS_THEMES="$2"
+
+if [ "$HAS_LAUNCHER" = 1 ]; then
+    mv -f /usr/local/bin/rusttv-launcher-linux.new /usr/local/bin/rusttv-launcher-linux
+fi
+
+chown tv:tv /home/tv/.config/rusttv/linux.toml
+if [ "$HAS_THEMES" = 1 ]; then
+    chown -R tv:tv /home/tv/.config/rusttv/themes
+fi
+
+WP_NODES="/home/tv/.local/state/wireplumber/default-nodes"
+if [ -f "$WP_NODES" ] && grep -q 'alsa_output\.platform-2030000\.codec' "$WP_NODES"; then
+    sed -i '/alsa_output\.platform-2030000\.codec/d' "$WP_NODES"
+    chown tv:tv "$WP_NODES"
+fi
+
+systemctl daemon-reload
+systemctl enable hy320f-bt-autoconnect.service >/dev/null 2>&1 || true
+/usr/local/sbin/hy320f-audio-route
+nmcli general reload || true
+systemctl restart bluetooth || true
+systemctl restart hy320f-session
+
+sleep 5
+/usr/local/bin/hy320f-smoke-test
+REMOTE
