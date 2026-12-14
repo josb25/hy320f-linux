@@ -92,8 +92,9 @@ rusttv: ${RUSTTV_BRANCH}@${RUSTTV_SHA}
 deployed: $(date -Iseconds)
 EOF
 
+chmod 755 "$STAGE"
 echo ">> deploying to $TARGET (hy320f-linux ${LINUX_BRANCH}@${LINUX_SHA}, rusttv ${RUSTTV_BRANCH}@${RUSTTV_SHA})"
-tar -C "$STAGE" -cf - . | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner'
+tar -C "$STAGE" -cf - etc home usr | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner --no-overwrite-dir'
 
 ssh "$TARGET" bash -s "$HAS_LAUNCHER" "$HAS_THEMES" <<'REMOTE'
 set -euo pipefail
@@ -118,8 +119,10 @@ fi
 systemctl daemon-reload
 systemctl enable hy320f-bt-autoconnect.service >/dev/null 2>&1 || true
 /usr/local/sbin/hy320f-audio-route
-nmcli general reload || true
+systemctl reload NetworkManager || true
+iw dev wlan0 set power_save off 2>/dev/null || true
 systemctl restart bluetooth || true
+systemctl reset-failed hy320f-session >/dev/null 2>&1 || true
 systemctl restart hy320f-session
 
 sleep 5
