@@ -243,9 +243,9 @@ chroot $R systemctl enable hy320f-cpufreq >/dev/null 2>&1 || true
 # The AIC8800 firmware is turned away by WPA2/WPA3 mesh routers when it
 # offers protected management frames (status 53); without them it joins.
 # (Its driver also hides FT and SAE, see kernel/patches/aic8800-akm-suites.patch.)
-mkdir -p $R/etc/NetworkManager/conf.d
-printf '[connection-hy320f-wifi]\nmatch-device=interface-name:wlan0\nwifi-sec.pmf=1\n' \
-	> $R/etc/NetworkManager/conf.d/hy320f-wifi.conf
+# Also disable Wi-Fi powersave + scan MAC randomization and retry forever.
+install -D -m644 "$HERE/../config/NetworkManager/50-hy320f-wifi.conf" \
+	$R/etc/NetworkManager/conf.d/hy320f-wifi.conf
 # Memory guard + monitor: Plasma with GPU compositing can push the 1 GB box
 # into swap thrash where even sshd stops answering. earlyoom kills the biggest
 # client early; hy320f-mon logs memory/PSI/D-state tasks to /var/log (synced).
