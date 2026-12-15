@@ -340,3 +340,44 @@ index 1bf80a1cd..088e73e6b 100644
        defines = [ "CRC32_ARMV8_CRC32" ]
        if (is_android) {
          defines += [ "ARMV8_OS_ANDROID" ]
+diff --git a/starboard/shared/alsa/alsa_util.cc b/starboard/shared/alsa/alsa_util.cc
+index 111111111..222222222 100644
+--- a/starboard/shared/alsa/alsa_util.cc
++++ b/starboard/shared/alsa/alsa_util.cc
+@@ -228,16 +228,23 @@ int AlsaGetBufferedFrames(void* playback_handle) {
+     return 0;
+   }
+ 
+-  snd_pcm_sframes_t delay;
+-  error = snd_pcm_delay(handle, &delay);
+-  if (error == 0) {
+-    if (delay < 0) {
+-      SB_LOG(ERROR) << __FUNCTION__
+-                    << ": snd_pcm_delay() failed with negative delay " << delay;
+-      return -1;
+-    }
+-    return delay;
+-  }
+-  ALSA_CHECK(error, snd_pcm_delay, -1);
+-  return -1;
++  // PipeWire's ALSA plugin includes downstream sink headroom in snd_pcm_delay(),
++  // which exceeds kMinimumFramesInALSA even when the ALSA ring is empty.
++  snd_pcm_uframes_t buffer_size = 0;
++  snd_pcm_uframes_t period_size = 0;
++  error = snd_pcm_get_params(handle, &buffer_size, &period_size);
++  ALSA_CHECK(error, snd_pcm_get_params, -1);
++
++  snd_pcm_sframes_t avail = snd_pcm_avail(handle);
++  if (avail == -EPIPE) {
++    error = snd_pcm_prepare(handle);
++    ALSA_CHECK(error, snd_pcm_prepare, -1);
++    return 0;
++  }
++  ALSA_CHECK(avail, snd_pcm_avail, -1);
++
++  if (static_cast<snd_pcm_uframes_t>(avail) >= buffer_size) {
++    return 0;
++  }
++  return static_cast<int>(buffer_size - static_cast<snd_pcm_uframes_t>(avail));
+ }
+
