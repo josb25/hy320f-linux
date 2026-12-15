@@ -109,7 +109,7 @@ index 0e64ca9e8..abdd817b8 100644
 -      if (creation_parameters.video_codec() == kSbMediaVideoCodecVp9) {
 +      if (creation_parameters.video_codec() == kSbMediaVideoCodecH264 ||
 +          creation_parameters.video_codec() == kSbMediaVideoCodecH265) {
-+        SB_LOG(INFO) << "Playing video using cedrus::VideoDecoder (v4l2-request HW).";
++        SB_LOG(INFO) << "Playing video using cedrus::VideoDecoder (VA-API HW).";
 +        video_decoder->reset(new ::starboard::shared::cedrus::VideoDecoder(
 +            creation_parameters.video_codec(),
 +            creation_parameters.output_mode(),
@@ -310,6 +310,15 @@ diff --git a/third_party/libdav1d/BUILD.gn b/third_party/libdav1d/BUILD.gn
 index 30d9aa550..875f0a58e 100644
 --- a/third_party/libdav1d/BUILD.gn
 +++ b/third_party/libdav1d/BUILD.gn
+@@ -42,7 +42,7 @@ if (is_win) {
+   platform_config_root = "config/linux-noasm/$current_cpu"
+ } else if (current_cpu == "riscv64" || current_cpu == "loong64" ||
+            current_cpu == "mipsel" || current_cpu == "mips64el" ||
+-           current_cpu == "ppc64") {
++           current_cpu == "ppc64" || current_cpu == "arm64") {
+   platform_config_root = "config/linux-noasm/generic"
+ } else {
+   # Linux configuration files seem to work on Mac, so just reuse them.
 @@ -275,6 +275,6 @@ static_library("dav1d") {
        deps += [ ":dav1d_asm" ]
      }

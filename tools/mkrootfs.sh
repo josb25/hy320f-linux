@@ -14,7 +14,6 @@
 #   LAUNCHER_BIN  path to cross-built rusttv-launcher-linux (default: out/rusttv/rusttv-launcher-linux)
 #   THEMES_DIR    path to RustTV themes/ directory to pre-install (optional)
 #   MODTAR        path to kernel modules.tar (default: out/usbcon/modules.tar or out/modules.tar)
-#   FFMPEG_DIR    path to Cedrus FFmpeg install dir (default: /build/ffmpeg/install/opt/hy320f-ffmpeg)
 #   COBALT_DIR    staged Cobalt 25 tree, see tools/cobalt/stage.sh (default: /root/cobalt-work/stage/cobalt-25)
 #   CLEAN         1 = image for the install-stick release (tools/mkrelease.py):
 #                 no SSH key (SSH_PUBKEY=none) and no data from this unit
@@ -25,7 +24,7 @@
 #   TZ            default timezone under /usr/share/zoneinfo (default: UTC)
 #   WIFI_COUNTRY  two-letter Wi-Fi regulatory domain (default: US)
 #   EFFECTS       reduced | full (default: reduced)
-#   KODI_PRIME    true | false (default: true)
+#   KODI_PRIME    true | false (default: false; false uses VA-API on stock FFmpeg)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${OUT:-$HERE/../out/rootfs}"
@@ -326,39 +325,6 @@ printf 'vm.swappiness = 100\nvm.vfs_cache_pressure = 50\nvm.page-cluster = 0\n' 
 # rmmod sunxi_cedrus; modprobe sunxi_ve (docs/ve3-regs.md).
 mkdir -p $R/etc/modprobe.d
 echo 'blacklist sunxi_ve' > $R/etc/modprobe.d/hy320f-cedrus.conf
-# FFmpeg with the V4L2 request hwaccels (tools/ffmpeg/build.sh), for Kodi and
-# Cobalt: same sonames as Debian's, picked up through their wrappers.
-FFMPEG_DIR=${FFMPEG_DIR:-/build/ffmpeg/install/opt/hy320f-ffmpeg}
-if [ -d "$FFMPEG_DIR/lib" ]; then
-	# Guard against rolling Debian bumping libavcodec's SONAME past /opt/hy320f-ffmpeg.
-	deb_avc=$(basename "$(ls $R/usr/lib/aarch64-linux-gnu/libavcodec.so.[0-9]* 2>/dev/null | head -1)" 2>/dev/null || true)
-	deb_soname=$(echo "$deb_avc" | sed -E 's/^(libavcodec\.so\.[0-9]+).*/\1/')
-	if [ -n "$deb_soname" ] && [ ! -e "$FFMPEG_DIR/lib/$deb_soname" ]; then
-		echo "ERROR: Debian ships $deb_soname, but $FFMPEG_DIR/lib has $(ls "$FFMPEG_DIR/lib"/libavcodec.so.[0-9]* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')— rebuild tools/ffmpeg/build.sh to match!" >&2
-		exit 1
-	fi
-	mkdir -p $R/opt && cp -a "$FFMPEG_DIR" $R/opt/
-	cat > $R/usr/local/bin/kodi <<'EOF'
-#!/bin/sh
-# Kodi on FFmpeg with the V4L2 request hwaccels (Cedrus), see
-# tools/ffmpeg/ in hy320f-mainline. Same sonames as Debian FFmpeg.
-[ -d /opt/hy320f-ffmpeg/lib ] &&
-	export LD_LIBRARY_PATH=/opt/hy320f-ffmpeg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-exec /usr/bin/kodi "$@"
-EOF
-	chmod 755 $R/usr/local/bin/kodi
-	cat > $R/usr/local/bin/mpv <<'EOF'
-#!/bin/sh
-# Unmodified Debian mpv on FFmpeg with V4L2 request hwaccels (Cedrus), see
-# tools/ffmpeg/ in hy320f-mainline. Same sonames as Debian FFmpeg.
-[ -d /opt/hy320f-ffmpeg/lib ] &&
-	export LD_LIBRARY_PATH=/opt/hy320f-ffmpeg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-exec /usr/bin/mpv "$@"
-EOF
-	chmod 755 $R/usr/local/bin/mpv
-else
-	echo "note: $FFMPEG_DIR missing, Kodi decodes video in software"
-fi
 # Stateless V4L2-Request VA-API driver for Cedrus (H.264, HEVC, VP8, MPEG-2)
 # with minimal deps so host apps and Flatpak runtimes dlopen it cleanly.
 VAAPI_DRV="${VAAPI_DRV:-$HERE/../out/vaapi/v4l2_request_drv_video.so}"
@@ -375,7 +341,7 @@ install -D -m644 "$HERE/../config/profile.d/hy320f-vaapi.sh" \
 mkdir -p "$R/etc" && touch "$R/etc/environment"
 grep -q '^LIBVA_DRIVERS_PATH=' "$R/etc/environment" || printf 'LIBVA_DRIVERS_PATH=/opt/hy320f-vaapi\n' >> "$R/etc/environment"
 grep -q '^LIBVA_DRIVER_NAME=' "$R/etc/environment" || printf 'LIBVA_DRIVER_NAME=v4l2_request\n' >> "$R/etc/environment"
-# Cobalt 25 (YouTube TV) with Cedrus decode via the FFmpeg above, native
+# Cobalt 25 (YouTube TV) with Cedrus VA-API decode via stock Debian FFmpeg, native
 # Wayland. Tree staged by tools/cobalt/stage.sh: loader_app, content/fonts and
 # the extracted Evergreen content/app. rusttv-webapp runs it for youtube-tv.
 COBALT_DIR=${COBALT_DIR:-/root/cobalt-work/stage/cobalt-25}
@@ -468,9 +434,9 @@ pgrep -u "$(id -u)" -x plasmashell >/dev/null &&
 	pkill -TERM -u "$(id -u)" -f kwin_wayland_wrapper
 EOF
 	chmod 755 $R/usr/local/bin/hy320f-kodi-mode
-	# Kodi: decode through the DRM PRIME decoder (-> V4L2 request, Cedrus).
+	# Kodi: use VA-API (libva-v4l2-request) rather than DRM PRIME.
 	mkdir -p $R/home/tv/.kodi/userdata
-	printf '<settings version="2">\n    <setting id="videoplayer.useprimedecoder">true</setting>\n</settings>\n' \
+	printf '<settings version="2">\n    <setting id="videoplayer.useprimedecoder">false</setting>\n</settings>\n' \
 		> $R/home/tv/.kodi/userdata/guisettings.xml
 	chroot $R chown -R tv:tv /home/tv/.kodi
 	mkdir -p $R/usr/local/share/applications
@@ -730,12 +696,11 @@ if [ "$VARIANT" = rusttv ]; then
 		chroot $R systemctl enable $t >/dev/null 2>&1 || true
 	done
 	install -D -m644 "$HERE/../config/rusttv/other-os.toml" $R/etc/rusttv/other-os.toml
-	# Kodi: DRM PRIME decoder (Cedrus) for H.264 and HEVC, 8 and 10 bit
-	# (10-bit comes out as 8-bit NV12, docs/ve.md). KODI_PRIME=false decodes
-	# everything in software.
+	# Kodi: disable DRM PRIME decoder by default so Kodi uses VA-API
+	# (libva-v4l2-request) with stock Debian FFmpeg. KODI_PRIME=true opts back in.
 	mkdir -p $R/home/tv/.kodi/userdata
 	printf '<settings version="2">\n    <setting id="videoplayer.useprimedecoder">%s</setting>\n</settings>\n' \
-		"${KODI_PRIME:-true}" > $R/home/tv/.kodi/userdata/guisettings.xml
+		"${KODI_PRIME:-false}" > $R/home/tv/.kodi/userdata/guisettings.xml
 	mkdir -p $R/home/tv/.config/mpv
 	printf 'profile=fast\nhwdec=auto-safe\nvo=gpu\n' > $R/home/tv/.config/mpv/mpv.conf
 	# Global Flatpak override: Panfrost gradient workaround + Cedrus VA-API.

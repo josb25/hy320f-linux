@@ -23,7 +23,9 @@ if ! git -C "$SRC" apply --check -R "$HERE/cobalt-25.lts.60-hy320f.patch" 2>/dev
 fi
 
 export PYTHONPATH="$SRC"
-[ -f "$SRC/$OUTDIR/build.ninja" ] || (cd "$SRC" && gn gen "$OUTDIR")
+if ! [ -f "$SRC/$OUTDIR/build.ninja" ] || ! grep -q 'target_platform = "linux-arm64x11-egl"' "$SRC/$OUTDIR/args.gn" 2>/dev/null; then
+	(cd "$SRC" && python3 cobalt/build/gn.py -p linux-arm64x11-egl -c qa --overwrite_args --no-check)
+fi
 ninja -C "$SRC/$OUTDIR" loader_app starboard/content/fonts:copy_font_data
 
 mkdir -p "$DST/content"
@@ -33,10 +35,16 @@ cp -a "$SRC/$OUTDIR/content/fonts" "$DST/content/fonts"
 
 # Evergreen libcobalt.so + web content. A .crx is a zip with a header in
 # front, which Python's zipfile reads as is.
-if [ ! -f "$DST/content/app/cobalt/lib/libcobalt.so" ]; then
-	mkdir -p "$DST/content/app/cobalt"
-	python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
-		"$EVERGREEN" "$DST/content/app/cobalt"
+if [ "${STAGE_LOADER_ONLY:-0}" = 1 ]; then
+	echo "note: STAGE_LOADER_ONLY=1, skipping Evergreen .crx extraction"
+elif [ ! -f "$DST/content/app/cobalt/lib/libcobalt.so" ]; then
+	if [ -f "$EVERGREEN" ]; then
+		mkdir -p "$DST/content/app/cobalt"
+		python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+			"$EVERGREEN" "$DST/content/app/cobalt"
+	else
+		echo "note: $EVERGREEN missing, staged loader_app only"
+	fi
 fi
 
 echo "staged $DST ($(du -sh "$DST" | cut -f1))"

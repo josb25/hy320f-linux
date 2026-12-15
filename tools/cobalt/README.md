@@ -1,7 +1,8 @@
 # Cobalt 25 (YouTube TV) for HY320F
 
-Native Wayland Starboard port of Cobalt `25.lts.60` with Allwinner Cedrus
-(v4l2-request) hardware H.264/H.265 decode and FFmpeg audio decode.
+Native Wayland Starboard port of Cobalt `25.lts.60` with VA-API
+(`libva-v4l2-request` on Allwinner Cedrus) hardware H.264/H.265 decode via
+stock Debian FFmpeg.
 
 - `arm64x11_egl/` — the Starboard platform directory. Copy it to
   `starboard/linux/arm64x11_egl/` in a Cobalt `25.lts.60` checkout. Despite the
@@ -15,8 +16,7 @@ Native Wayland Starboard port of Cobalt `25.lts.60` with Allwinner Cedrus
   selection, codec caps (H.264/H.265 only, up to 1080p60), EGL display on the Wayland connection and
   swap interval 1, `--no-as-needed` linking, aarch64 build fixes.
 - `hy320f-youtube` — launcher installed to `/usr/local/bin`; expects the binary at
-  `/opt/cobalt-25/loader_app` and FFmpeg with v4l2-request in
-  `/opt/hy320f-ffmpeg/lib`.
+  `/opt/cobalt-25/loader_app` and stock Debian FFmpeg + `libva-v4l2-request`.
 
 Build and stage (in the `hy320f-build` WSL distro, tree at `/root/cobalt-work/src`):
 

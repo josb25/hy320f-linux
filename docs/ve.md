@@ -1,5 +1,7 @@
 # Video engine (VE3): hardware decode through the vendor stack
 
+> **Update (2026-12-15):** Custom `/opt/hy320f-ffmpeg` and `/opt/hy320f-mpv` have been retired in favor of stock Debian FFmpeg + the stateless VA-API driver (`tools/vaapi/build.sh` -> `/opt/hy320f-vaapi/v4l2_request_drv_video.so`). Stock `mpv`, `Kodi` (`videoplayer.usevaapi=true`, `useprimedecoder=false`), `Cobalt 25` (`hy320f-youtube`), GStreamer `v4l2codecs`/`va`, and Flatpak apps all use stock FFmpeg/VA-API directly. Historical notes below remain for reference.
+
 **State (2026-11-11): H.264 and HEVC decode in hardware, bit-exact against
 ffmpeg**, two ways:
 

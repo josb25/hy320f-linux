@@ -6,12 +6,8 @@ config("platform_configuration") {
     "//starboard/linux/shared/platform_configuration:no_pedantic_warnings",
     "//starboard/linux/shared/platform_configuration:libraries",
   ]
-  include_dirs = [ "/opt/hy320f-ffmpeg/include" ]
   cflags = [ "-Wno-error", "-march=armv8-a+crc" ]
-  lib_dirs = [
-    "/opt/hy320f-ffmpeg/lib",
-    "/usr/lib/aarch64-linux-gnu",
-  ]
+  lib_dirs = [ "/usr/lib/aarch64-linux-gnu" ]
   libs = [
     "avcodec",
     "avutil",
@@ -26,7 +22,6 @@ config("platform_configuration") {
     "pthread",
   ]
   ldflags = [
-    "-Wl,-rpath=/opt/hy320f-ffmpeg/lib",
     "-Wl,-rpath=\$ORIGIN/lib",
     "-Wl,--gc-sections",
     "-Wl,--no-as-needed",

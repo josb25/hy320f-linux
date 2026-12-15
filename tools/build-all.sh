@@ -1,6 +1,6 @@
 #!/bin/bash
 # Turnkey build script for HY320F mainline Linux (kernel + boot images +
-# Cedrus FFmpeg + RustTV launcher + Debian arm64 rootfs.img).
+# Cedrus VA-API driver + RustTV launcher + Debian arm64 rootfs.img).
 #
 # Run as root on a Debian/Ubuntu x86_64 host or WSL2 distro (see INSTALL.md
 # for the required apt packages and Rust target setup):
@@ -11,7 +11,7 @@
 #   SSH_PUBKEY    Path to SSH public key for root login (default: ~/.ssh/id_ed25519.pub)
 #   LOCALE        Default locale in the rootfs (default: en_US.UTF-8)
 #   WIFI_COUNTRY  Two-letter Wi-Fi regulatory code (default: US)
-#   SKIP_FFMPEG   Set to 1 to skip building Cedrus FFmpeg (Kodi uses SW decode)
+#   SKIP_VAAPI    Set to 1 to skip building libva-v4l2-request VA-API driver
 #   SKIP_RUSTTV   Set to 1 to skip building RustTV (if out/rusttv/ is already populated)
 #   RUSTTV_DIR    Use an existing local checkout of rusttv instead of cloning
 set -euo pipefail
@@ -29,11 +29,11 @@ USBCON=1 bash "$ROOT/kernel/build.sh"
 echo "=== [2/5] Packing Android v4 boot / vendor_boot / init_boot images ==="
 OUT="$ROOT/out/usbcon" bash "$ROOT/tools/pack.sh"
 
-if [ "${SKIP_FFMPEG:-0}" != 1 ]; then
-	echo "=== [3/5] Cross-building FFmpeg with V4L2-request (Cedrus) hwaccel ==="
-	bash "$ROOT/tools/ffmpeg/build.sh"
+if [ "${SKIP_VAAPI:-0}" != 1 ]; then
+	echo "=== [3/5] Cross-building libva-v4l2-request VA-API driver (Cedrus) ==="
+	bash "$ROOT/tools/vaapi/build.sh"
 else
-	echo "=== [3/5] Skipping Cedrus FFmpeg (SKIP_FFMPEG=1) ==="
+	echo "=== [3/5] Skipping Cedrus VA-API build (SKIP_VAAPI=1) ==="
 fi
 
 if [ "${SKIP_RUSTTV:-0}" != 1 ]; then

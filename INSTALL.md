@@ -78,7 +78,7 @@ sudo env "PATH=$HOME/.cargo/bin:$PATH" \
 Or run the stages individually if you prefer:
 1. `USBCON=1 ./kernel/build.sh` → builds `out/usbcon/Image`, `sun50i-h726-hy320f.dtb`, `modules.tar`
 2. `OUT=./out/usbcon ./tools/pack.sh` → packs `boot-hy320f-arm64.img`, `vendor_boot-hy320f-arm64.img`, `init_boot-hy320f-arm64.img`
-3. `./tools/ffmpeg/build.sh` → builds Cedrus V4L2-request FFmpeg for Kodi hardware decoding
+3. `./tools/vaapi/build.sh` → builds the `libva-v4l2-request` VA-API driver for Cedrus hardware decoding (stock Debian FFmpeg)
 4. `./tools/build-rusttv.sh` → cross-builds `rusttv-launcher-linux`, `rusttv-portal`, and themes into `out/rusttv/`
 5. `sudo VARIANT=rusttv ./tools/mkrootfs.sh` → creates `out/rootfs/rootfs.img` (6 GB ext4 image)
 

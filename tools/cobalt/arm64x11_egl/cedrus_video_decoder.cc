@@ -30,11 +30,11 @@ namespace cedrus {
 
 namespace {
 
-enum AVPixelFormat GetDrmPrimeFormat(AVCodecContext* ctx,
-                                     const enum AVPixelFormat* pix_fmts) {
+enum AVPixelFormat GetVaapiFormat(AVCodecContext* ctx,
+                                   const enum AVPixelFormat* pix_fmts) {
   (void)ctx;
   for (const enum AVPixelFormat* p = pix_fmts; *p != AV_PIX_FMT_NONE; ++p) {
-    if (*p == AV_PIX_FMT_DRM_PRIME) {
+    if (*p == AV_PIX_FMT_VAAPI) {
       return *p;
     }
   }
@@ -86,7 +86,41 @@ void UploadDmabufInGlesContext(void* context) {
     return;
   }
 
-  const AVDRMLayerDescriptor& layer = desc->layers[0];
+  uint32_t drm_format = 0;
+  int nplanes = 0;
+  struct PlaneRef {
+    int fd;
+    uint32_t offset;
+    uint32_t pitch;
+    uint64_t modifier;
+  } planes[4] = {};
+
+  if (desc->nb_layers == 2 &&
+      desc->layers[0].format == 0x20203852U &&  // DRM_FORMAT_R8
+      desc->layers[1].format == 0x38385247U &&  // DRM_FORMAT_GR88
+      desc->layers[0].nb_planes == 1 && desc->layers[1].nb_planes == 1) {
+    drm_format = 0x3231564eU;  // DRM_FORMAT_NV12
+    nplanes = 2;
+    const AVDRMPlaneDescriptor& pl0 = desc->layers[0].planes[0];
+    const AVDRMPlaneDescriptor& pl1 = desc->layers[1].planes[0];
+    const AVDRMObjectDescriptor& obj0 = desc->objects[pl0.object_index];
+    const AVDRMObjectDescriptor& obj1 = desc->objects[pl1.object_index];
+    planes[0] = {obj0.fd, static_cast<uint32_t>(pl0.offset),
+                 static_cast<uint32_t>(pl0.pitch), obj0.format_modifier};
+    planes[1] = {obj1.fd, static_cast<uint32_t>(pl1.offset),
+                 static_cast<uint32_t>(pl1.pitch), obj1.format_modifier};
+  } else {
+    const AVDRMLayerDescriptor& layer = desc->layers[0];
+    drm_format = layer.format;
+    nplanes = layer.nb_planes > 4 ? 4 : layer.nb_planes;
+    for (int i = 0; i < nplanes; ++i) {
+      const AVDRMPlaneDescriptor& pl = layer.planes[i];
+      const AVDRMObjectDescriptor& obj = desc->objects[pl.object_index];
+      planes[i] = {obj.fd, static_cast<uint32_t>(pl.offset),
+                   static_cast<uint32_t>(pl.pitch), obj.format_modifier};
+    }
+  }
+
   std::vector<EGLint> attrs;
   attrs.reserve(48);
   attrs.push_back(EGL_WIDTH);
@@ -94,7 +128,7 @@ void UploadDmabufInGlesContext(void* context) {
   attrs.push_back(EGL_HEIGHT);
   attrs.push_back(p->height);
   attrs.push_back(EGL_LINUX_DRM_FOURCC_EXT);
-  attrs.push_back(static_cast<EGLint>(layer.format));
+  attrs.push_back(static_cast<EGLint>(drm_format));
 
   static const EGLint kFdAttr[4] = {
       EGL_DMA_BUF_PLANE0_FD_EXT, EGL_DMA_BUF_PLANE1_FD_EXT,
@@ -112,23 +146,19 @@ void UploadDmabufInGlesContext(void* context) {
       EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT, EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT,
       EGL_DMA_BUF_PLANE2_MODIFIER_HI_EXT, EGL_DMA_BUF_PLANE3_MODIFIER_HI_EXT};
 
-  int nplanes = layer.nb_planes;
-  if (nplanes > 4) nplanes = 4;
   for (int i = 0; i < nplanes; ++i) {
-    const AVDRMPlaneDescriptor& pl = layer.planes[i];
-    const AVDRMObjectDescriptor& obj = desc->objects[pl.object_index];
     attrs.push_back(kFdAttr[i]);
-    attrs.push_back(obj.fd);
+    attrs.push_back(planes[i].fd);
     attrs.push_back(kOffAttr[i]);
-    attrs.push_back(static_cast<EGLint>(pl.offset));
+    attrs.push_back(static_cast<EGLint>(planes[i].offset));
     attrs.push_back(kPitchAttr[i]);
-    attrs.push_back(static_cast<EGLint>(pl.pitch));
-    if (obj.format_modifier != 0) {
+    attrs.push_back(static_cast<EGLint>(planes[i].pitch));
+    if (planes[i].modifier != 0) {
       attrs.push_back(kModLoAttr[i]);
-      attrs.push_back(static_cast<EGLint>(obj.format_modifier & 0xffffffffULL));
+      attrs.push_back(static_cast<EGLint>(planes[i].modifier & 0xffffffffULL));
       attrs.push_back(kModHiAttr[i]);
       attrs.push_back(
-          static_cast<EGLint>((obj.format_modifier >> 32) & 0xffffffffULL));
+          static_cast<EGLint>((planes[i].modifier >> 32) & 0xffffffffULL));
     }
   }
   attrs.push_back(EGL_NONE);
@@ -138,7 +168,7 @@ void UploadDmabufInGlesContext(void* context) {
   if (img == EGL_NO_IMAGE_KHR) {
     SB_LOG(ERROR) << "Cedrus: eglCreateImageKHR failed err=0x" << std::hex
                   << eglGetError() << std::dec << " fourcc=0x" << std::hex
-                  << layer.format << std::dec;
+                  << drm_format << std::dec;
     return;
   }
 
@@ -154,7 +184,7 @@ void UploadDmabufInGlesContext(void* context) {
     info.planes[0].texture = tex;
     info.planes[0].gl_texture_target = GL_TEXTURE_EXTERNAL_OES;
     SB_LOG(INFO) << "Cedrus: created GL_TEXTURE_EXTERNAL_OES tex=" << tex
-                 << " fourcc=0x" << std::hex << layer.format << std::dec
+                 << " fourcc=0x" << std::hex << drm_format << std::dec
                  << " " << p->width << "x" << p->height;
   }
 
@@ -297,18 +327,17 @@ void VideoDecoder::InitializeCodec() {
     return;
   }
 
-  enum AVHWDeviceType hw_type = av_hwdevice_find_type_by_name("v4l2request");
-  if (hw_type == AV_HWDEVICE_TYPE_NONE) {
-    hw_type = AV_HWDEVICE_TYPE_DRM;
-  }
-  const char* dev = (hw_type == AV_HWDEVICE_TYPE_DRM) ? "/dev/dri/renderD128" : nullptr;
-  int ret = av_hwdevice_ctx_create(&hw_device_ctx_, hw_type, dev, nullptr, 0);
+  int ret = av_hwdevice_ctx_create(&hw_device_ctx_, AV_HWDEVICE_TYPE_VAAPI,
+                                   "/dev/dri/renderD128", nullptr, 0);
   if (ret < 0) {
-    SB_LOG(WARNING) << "Cedrus: av_hwdevice_ctx_create("
-                    << av_hwdevice_get_type_name(hw_type) << ") failed: " << ret;
+    ret = av_hwdevice_ctx_create(&hw_device_ctx_, AV_HWDEVICE_TYPE_VAAPI,
+                                 nullptr, nullptr, 0);
+  }
+  if (ret < 0) {
+    SB_LOG(WARNING) << "Cedrus: av_hwdevice_ctx_create(vaapi) failed: " << ret;
     hw_device_ctx_ = nullptr;
   } else {
-    SB_LOG(INFO) << "Cedrus: created HW device " << av_hwdevice_get_type_name(hw_type);
+    SB_LOG(INFO) << "Cedrus: created HW device vaapi";
   }
 
   codec_ctx_ = avcodec_alloc_context3(codec);
@@ -323,7 +352,7 @@ void VideoDecoder::InitializeCodec() {
   codec_ctx_->extra_hw_frames = 16;
   if (hw_device_ctx_) {
     codec_ctx_->hw_device_ctx = av_buffer_ref(hw_device_ctx_);
-    codec_ctx_->get_format = GetDrmPrimeFormat;
+    codec_ctx_->get_format = GetVaapiFormat;
   }
 
   ret = avcodec_open2(codec_ctx_, codec, nullptr);
@@ -386,14 +415,33 @@ int VideoDecoder::DrainDecodedFrames() {
       SB_LOG(WARNING) << "Cedrus: avcodec_receive_frame err=" << ret;
       break;
     }
-    AVFrame* cloned = av_frame_clone(recv_frame_);
-    av_frame_unref(recv_frame_);
-    if (!cloned) continue;
+    int w = recv_frame_->width > 0 ? recv_frame_->width : current_width_;
+    int h = recv_frame_->height > 0 ? recv_frame_->height : current_height_;
+    int64_t ts = recv_frame_->pts != AV_NOPTS_VALUE ? recv_frame_->pts : 0;
+    AVFrame* drm_frame = nullptr;
+    if (recv_frame_->format == AV_PIX_FMT_VAAPI) {
+      drm_frame = av_frame_alloc();
+      if (drm_frame) {
+        drm_frame->format = AV_PIX_FMT_DRM_PRIME;
+        int map_ret = av_hwframe_map(drm_frame, recv_frame_, AV_HWFRAME_MAP_READ);
+        if (map_ret < 0) {
+          SB_LOG(WARNING) << "Cedrus: av_hwframe_map(DRM_PRIME) err=" << map_ret;
+          av_frame_free(&drm_frame);
+        } else {
+          drm_frame->width = w;
+          drm_frame->height = h;
+          drm_frame->pts = recv_frame_->pts;
+        }
+      }
+      av_frame_unref(recv_frame_);
+      if (!drm_frame) continue;
+    } else {
+      drm_frame = av_frame_clone(recv_frame_);
+      av_frame_unref(recv_frame_);
+      if (!drm_frame) continue;
+    }
 
-    int w = cloned->width > 0 ? cloned->width : current_width_;
-    int h = cloned->height > 0 ? cloned->height : current_height_;
-    int64_t ts = cloned->pts != AV_NOPTS_VALUE ? cloned->pts : 0;
-    scoped_refptr<CedrusVideoFrame> vf(new CedrusVideoFrame(cloned, ts, w, h));
+    scoped_refptr<CedrusVideoFrame> vf(new CedrusVideoFrame(drm_frame, ts, w, h));
     {
       ScopedLock lock(decode_target_mutex_);
       while (frames_.size() > 3 && frames_.begin()->second->HasOneRef()) {

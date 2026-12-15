@@ -74,12 +74,20 @@ install -D -m644 "$ROOT/config/rusttv/linux.toml" "$STAGE/home/tv/.config/rusttv
 install -D -m644 "$ROOT/config/environment.d/60-hy320f-vaapi.conf" "$STAGE/etc/environment.d/60-hy320f-vaapi.conf"
 install -D -m644 "$ROOT/config/profile.d/hy320f-vaapi.sh" "$STAGE/etc/profile.d/hy320f-vaapi.sh"
 install -D -m644 "$ROOT/config/flatpak/global" "$STAGE/home/tv/.local/share/flatpak/overrides/global"
+install -D -m644 "$ROOT/config/uxplay/hy320f-airplay-view@.service" "$STAGE/etc/systemd/user/hy320f-airplay-view@.service"
+install -D -m755 "$ROOT/tools/cobalt/hy320f-youtube" "$STAGE/usr/local/bin/hy320f-youtube"
 install -D -m755 "$ROOT/tools/smoke-test.sh" "$STAGE/usr/local/bin/hy320f-smoke-test"
 
 if [ -f "$ROOT/out/vaapi/v4l2_request_drv_video.so" ]; then
     install -D -m755 "$ROOT/out/vaapi/v4l2_request_drv_video.so" "$STAGE/opt/hy320f-vaapi/v4l2_request_drv_video.so"
     install -d "$STAGE/usr/lib/aarch64-linux-gnu/dri"
     ln -sf /opt/hy320f-vaapi/v4l2_request_drv_video.so "$STAGE/usr/lib/aarch64-linux-gnu/dri/v4l2_request_drv_video.so"
+fi
+
+HAS_COBALT=0
+if [ -x "$ROOT/out/cobalt-25/loader_app" ]; then
+    HAS_COBALT=1
+    install -D -m755 "$ROOT/out/cobalt-25/loader_app" "$STAGE/opt/cobalt-25/loader_app.new"
 fi
 
 HAS_LAUNCHER=0
@@ -107,13 +115,30 @@ TAR_DIRS=(etc home usr)
 echo ">> deploying to $TARGET (hy320f-linux ${LINUX_BRANCH}@${LINUX_SHA}, rusttv ${RUSTTV_BRANCH}@${RUSTTV_SHA})"
 tar -C "$STAGE" -cf - "${TAR_DIRS[@]}" | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner --no-overwrite-dir'
 
-ssh "$TARGET" bash -s "$HAS_LAUNCHER" "$HAS_THEMES" <<'REMOTE'
+ssh "$TARGET" bash -s "$HAS_LAUNCHER" "$HAS_THEMES" "$HAS_COBALT" <<'REMOTE'
 set -euo pipefail
 HAS_LAUNCHER="$1"
 HAS_THEMES="$2"
+HAS_COBALT="$3"
 
 if [ "$HAS_LAUNCHER" = 1 ]; then
     mv -f /usr/local/bin/rusttv-launcher-linux.new /usr/local/bin/rusttv-launcher-linux
+fi
+
+if [ "$HAS_COBALT" = 1 ]; then
+    if [ -f /opt/cobalt-25/content/app/cobalt/lib/libcobalt.so ]; then
+        mv -f /opt/cobalt-25/loader_app.new /opt/cobalt-25/loader_app
+        rm -f /opt/cobalt-25/loader_app.old /opt/cobalt-25/loader_app.orig
+    else
+        rm -f /opt/cobalt-25/loader_app.new
+    fi
+fi
+
+rm -rf /usr/local/bin/kodi /usr/local/bin/mpv /opt/hy320f-ffmpeg /opt/hy320f-mpv
+
+if [ -f /home/tv/.kodi/userdata/guisettings.xml ] && grep -q 'videoplayer.useprimedecoder">true<' /home/tv/.kodi/userdata/guisettings.xml; then
+    sed -i 's/\(<setting id="videoplayer\.useprimedecoder"[^>]*>\)true\(<\/setting>\)/\1false\2/' /home/tv/.kodi/userdata/guisettings.xml
+    chown tv:tv /home/tv/.kodi/userdata/guisettings.xml
 fi
 
 chown tv:tv /home/tv/.config/rusttv/linux.toml
@@ -141,6 +166,7 @@ systemctl restart bluetooth || true
 systemctl start --no-block hy320f-bt-autoconnect.service || true
 systemctl reset-failed hy320f-session >/dev/null 2>&1 || true
 systemctl restart hy320f-session
+su -l tv -c "XDG_RUNTIME_DIR=/run/user/1000 systemctl --user daemon-reload" >/dev/null 2>&1 || true
 
 sleep 5
 /usr/local/bin/hy320f-smoke-test

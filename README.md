@@ -53,7 +53,7 @@ This produces:
 
 - `kernel/` — Linux 6.18.62 build script, H726 device tree, CCU/pinctrl/AFBD/KSC/HDMI/NSI/fake-poweroff drivers, kernel patches, and initramfs
 - `config/` — Systemd units, udev/hwdb rules, WirePlumber soft-mixer, labwc compositor config, xdg-desktop-portal config, and RustTV device configs
-- `tools/` — Turnkey `build-all.sh`, `build-rusttv.sh`, `pack.sh`, `mkrootfs.sh`, Cedrus `ffmpeg/build.sh`, plus board daemons (`hy320f-focus`, `hy320f-keystone`, `hy320f-hdmi`, `hy320f-bootslot`, `hy320f-irkeys`, `hy320f-homekey`, `hy320f-cpufreq`)
+- `tools/` — Turnkey `build-all.sh`, `build-rusttv.sh`, `pack.sh`, `mkrootfs.sh`, Cedrus `vaapi/build.sh`, plus board daemons (`hy320f-focus`, `hy320f-keystone`, `hy320f-hdmi`, `hy320f-bootslot`, `hy320f-irkeys`, `hy320f-homekey`, `hy320f-cpufreq`)
 - `android/linux-switch/` — Minimal Android app to reboot from stock Android into Linux (slot B) without a PC
 - `docs/` — Architecture notes, bring-up logs, subsystem documentation, and [H726 porting guide](docs/porting.md)
 
