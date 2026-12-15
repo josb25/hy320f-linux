@@ -71,7 +71,16 @@ install -D -m755 "$ROOT/tools/hy320f-bt-autoconnect" "$STAGE/usr/local/sbin/hy32
 install -D -m644 "$ROOT/config/hy320f-bt-autoconnect.service" "$STAGE/etc/systemd/system/hy320f-bt-autoconnect.service"
 install -D -m644 "$ROOT/config/rusttv/hy320f-device.toml" "$STAGE/etc/rusttv/device.d/hy320f.toml"
 install -D -m644 "$ROOT/config/rusttv/linux.toml" "$STAGE/home/tv/.config/rusttv/linux.toml"
+install -D -m644 "$ROOT/config/environment.d/60-hy320f-vaapi.conf" "$STAGE/etc/environment.d/60-hy320f-vaapi.conf"
+install -D -m644 "$ROOT/config/profile.d/hy320f-vaapi.sh" "$STAGE/etc/profile.d/hy320f-vaapi.sh"
+install -D -m644 "$ROOT/config/flatpak/global" "$STAGE/home/tv/.local/share/flatpak/overrides/global"
 install -D -m755 "$ROOT/tools/smoke-test.sh" "$STAGE/usr/local/bin/hy320f-smoke-test"
+
+if [ -f "$ROOT/out/vaapi/v4l2_request_drv_video.so" ]; then
+    install -D -m755 "$ROOT/out/vaapi/v4l2_request_drv_video.so" "$STAGE/opt/hy320f-vaapi/v4l2_request_drv_video.so"
+    install -d "$STAGE/usr/lib/aarch64-linux-gnu/dri"
+    ln -sf /opt/hy320f-vaapi/v4l2_request_drv_video.so "$STAGE/usr/lib/aarch64-linux-gnu/dri/v4l2_request_drv_video.so"
+fi
 
 HAS_LAUNCHER=0
 if [ -x "$ROOT/out/rusttv/rusttv-launcher-linux" ]; then
@@ -93,8 +102,10 @@ deployed: $(date -Iseconds)
 EOF
 
 chmod 755 "$STAGE"
+TAR_DIRS=(etc home usr)
+[ -d "$STAGE/opt" ] && TAR_DIRS+=(opt)
 echo ">> deploying to $TARGET (hy320f-linux ${LINUX_BRANCH}@${LINUX_SHA}, rusttv ${RUSTTV_BRANCH}@${RUSTTV_SHA})"
-tar -C "$STAGE" -cf - etc home usr | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner --no-overwrite-dir'
+tar -C "$STAGE" -cf - "${TAR_DIRS[@]}" | ssh "$TARGET" 'tar -C / -xpf - --no-same-owner --no-overwrite-dir'
 
 ssh "$TARGET" bash -s "$HAS_LAUNCHER" "$HAS_THEMES" <<'REMOTE'
 set -euo pipefail
@@ -106,9 +117,14 @@ if [ "$HAS_LAUNCHER" = 1 ]; then
 fi
 
 chown tv:tv /home/tv/.config/rusttv/linux.toml
+chown -R tv:tv /home/tv/.local/share/flatpak/overrides
 if [ "$HAS_THEMES" = 1 ]; then
     chown -R tv:tv /home/tv/.config/rusttv/themes
 fi
+
+touch /etc/environment
+grep -q '^LIBVA_DRIVERS_PATH=' /etc/environment || printf 'LIBVA_DRIVERS_PATH=/opt/hy320f-vaapi\n' >> /etc/environment
+grep -q '^LIBVA_DRIVER_NAME=' /etc/environment || printf 'LIBVA_DRIVER_NAME=v4l2_request\n' >> /etc/environment
 
 WP_NODES="/home/tv/.local/state/wireplumber/default-nodes"
 if [ -f "$WP_NODES" ] && grep -q 'alsa_output\.platform-2030000\.codec' "$WP_NODES"; then

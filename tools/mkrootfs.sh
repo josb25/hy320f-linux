@@ -100,7 +100,7 @@ if [ "$VARIANT" = rusttv ]; then
 	# needs PipeWire's BlueZ SPA plugin, otherwise pairing an audio device fails.
 	PKGS=$PKGS,libspa-0.2-bluetooth
 	# Apps (docs/backlog.md): players, phone link, files, browser, Flatpak, WebKit TV web apps.
-	PKGS=$PKGS,kodi,mpv,vlc,kdeconnect,dolphin,falkon,flatpak,curl,xdg-desktop-portal
+	PKGS=$PKGS,kodi,mpv,vlc,kdeconnect,dolphin,falkon,flatpak,curl,xdg-desktop-portal,vainfo
 	PKGS=$PKGS,libwebkitgtk-6.0-4,gstreamer1.0-plugins-bad,gstreamer1.0-gl,gstreamer1.0-libav
 	# AirPlay receiver (RustTV Settings -> Screen Mirroring starts uxplay; Avahi advertises it).
 	PKGS=$PKGS,uxplay,avahi-daemon,libnss-mdns,gstreamer1.0-pipewire,gstreamer1.0-alsa
@@ -359,6 +359,22 @@ EOF
 else
 	echo "note: $FFMPEG_DIR missing, Kodi decodes video in software"
 fi
+# Stateless V4L2-Request VA-API driver for Cedrus (H.264, HEVC, VP8, MPEG-2)
+# with minimal deps so host apps and Flatpak runtimes dlopen it cleanly.
+VAAPI_DRV="${VAAPI_DRV:-$HERE/../out/vaapi/v4l2_request_drv_video.so}"
+if [ -f "$VAAPI_DRV" ]; then
+	install -D -m755 "$VAAPI_DRV" "$R/opt/hy320f-vaapi/v4l2_request_drv_video.so"
+	install -d "$R/usr/lib/aarch64-linux-gnu/dri"
+	ln -sf /opt/hy320f-vaapi/v4l2_request_drv_video.so \
+		"$R/usr/lib/aarch64-linux-gnu/dri/v4l2_request_drv_video.so"
+fi
+install -D -m644 "$HERE/../config/environment.d/60-hy320f-vaapi.conf" \
+	"$R/etc/environment.d/60-hy320f-vaapi.conf"
+install -D -m644 "$HERE/../config/profile.d/hy320f-vaapi.sh" \
+	"$R/etc/profile.d/hy320f-vaapi.sh"
+mkdir -p "$R/etc" && touch "$R/etc/environment"
+grep -q '^LIBVA_DRIVERS_PATH=' "$R/etc/environment" || printf 'LIBVA_DRIVERS_PATH=/opt/hy320f-vaapi\n' >> "$R/etc/environment"
+grep -q '^LIBVA_DRIVER_NAME=' "$R/etc/environment" || printf 'LIBVA_DRIVER_NAME=v4l2_request\n' >> "$R/etc/environment"
 # Cobalt 25 (YouTube TV) with Cedrus decode via the FFmpeg above, native
 # Wayland. Tree staged by tools/cobalt/stage.sh: loader_app, content/fonts and
 # the extracted Evergreen content/app. rusttv-webapp runs it for youtube-tv.
@@ -722,6 +738,9 @@ if [ "$VARIANT" = rusttv ]; then
 		"${KODI_PRIME:-true}" > $R/home/tv/.kodi/userdata/guisettings.xml
 	mkdir -p $R/home/tv/.config/mpv
 	printf 'profile=fast\nhwdec=auto-safe\nvo=gpu\n' > $R/home/tv/.config/mpv/mpv.conf
+	# Global Flatpak override: Panfrost gradient workaround + Cedrus VA-API.
+	install -D -m644 "$HERE/../config/flatpak/global" \
+		"$R/home/tv/.local/share/flatpak/overrides/global"
 	# Hardware decoders (Cedar, DMA heaps) for the video group.
 	install -m644 "$HERE/../config/72-hy320f-cedar.rules" $R/etc/udev/rules.d/
 	chroot $R chown -R tv:tv /home/tv

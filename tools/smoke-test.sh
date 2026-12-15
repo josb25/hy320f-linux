@@ -91,4 +91,12 @@ bluetoothctl devices Paired 2>/dev/null || true
 echo "Bluetooth connected:"
 bluetoothctl devices Connected 2>/dev/null || true
 
+echo "=== 6. VA-API (Cedrus v4l2_request) ==="
+[ -f /opt/hy320f-vaapi/v4l2_request_drv_video.so ] || fail "missing /opt/hy320f-vaapi/v4l2_request_drv_video.so"
+if command -v vainfo >/dev/null 2>&1; then
+    VA_OUT="$(su - tv -c 'LIBVA_DRIVERS_PATH=/opt/hy320f-vaapi LIBVA_DRIVER_NAME=v4l2_request vainfo --display drm --device /dev/dri/renderD128' 2>&1 || true)"
+    printf '%s\n' "$VA_OUT" | grep -E 'Driver version|VAProfile' || true
+    printf '%s\n' "$VA_OUT" | grep -q 'VAProfileH264High' || fail "vainfo did not report VAProfileH264High on v4l2_request"
+fi
+
 echo "=== SMOKE TEST PASSED ==="

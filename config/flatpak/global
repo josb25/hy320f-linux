@@ -1,0 +1,8 @@
+[Context]
+devices=all;
+filesystems=/opt/hy320f-vaapi:ro;
+
+[Environment]
+GSK_GPU_DISABLE=gradients
+LIBVA_DRIVERS_PATH=/opt/hy320f-vaapi
+LIBVA_DRIVER_NAME=v4l2_request
