@@ -15,9 +15,17 @@ extern "C" {
 #include <libavutil/pixfmt.h>
 }
 
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <mutex>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <vector>
+
+extern char** environ;
 
 #include "starboard/common/log.h"
 #include "starboard/common/string.h"
@@ -224,6 +232,41 @@ void DestroyEglImageInGlesContext(void* context) {
   *img_ptr = nullptr;
 }
 
+void SpawnRefreshHelper(const char* arg1, const char* arg2) {
+  static std::mutex pids_mu;
+  static std::vector<pid_t> pids;
+
+  std::lock_guard<std::mutex> lock(pids_mu);
+  for (auto it = pids.begin(); it != pids.end();) {
+    int st = 0;
+    if (waitpid(*it, &st, WNOHANG) != 0) {
+      it = pids.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  if (pids.size() > 8) {
+    return;
+  }
+
+  const char* path = "/usr/local/bin/hy320f-refresh";
+  char a0[] = "/usr/local/bin/hy320f-refresh";
+  char a1[16];
+  char a2[32];
+  snprintf(a1, sizeof(a1), "%s", arg1);
+  char* argv_buf[4] = {a0, a1, nullptr, nullptr};
+  if (arg2) {
+    snprintf(a2, sizeof(a2), "%s", arg2);
+    argv_buf[2] = a2;
+  }
+
+  pid_t child = -1;
+  if (posix_spawn(&child, path, nullptr, nullptr, argv_buf, environ) == 0 &&
+      child > 0) {
+    pids.push_back(child);
+  }
+}
+
 }  // namespace
 
 CedrusVideoFrame::CedrusVideoFrame(AVFrame* frame,
@@ -247,6 +290,10 @@ VideoDecoder::VideoDecoder(SbMediaVideoCodec video_codec,
 
 VideoDecoder::~VideoDecoder() {
   Reset();
+  if (refresh_set_) {
+    refresh_set_ = false;
+    SpawnRefreshHelper("reset", nullptr);
+  }
 }
 
 void VideoDecoder::Initialize(const DecoderStatusCB& decoder_status_cb,
@@ -404,6 +451,44 @@ void VideoDecoder::TeardownCodec() {
   }
 }
 
+void VideoDecoder::MaybeSwitchRefreshRate(int64_t pts) {
+  if (refresh_set_) {
+    return;
+  }
+  if (codec_ctx_ && codec_ctx_->framerate.num > 0 &&
+      codec_ctx_->framerate.den > 0) {
+    double fps = static_cast<double>(codec_ctx_->framerate.num) /
+                 codec_ctx_->framerate.den;
+    if (fps > 1.0 && fps <= 240.0) {
+      char buf[32];
+      snprintf(buf, sizeof(buf), "%.6f", fps);
+      SpawnRefreshHelper("set", buf);
+      refresh_set_ = true;
+      return;
+    }
+  }
+  if (pts > 0) {
+    if (last_refresh_pts_ >= 0 && pts > last_refresh_pts_) {
+      int64_t delta = pts - last_refresh_pts_;
+      if (delta >= 4000 && delta <= 250000) {
+        pts_deltas_.push_back(delta);
+      }
+    }
+    last_refresh_pts_ = pts;
+    if (pts_deltas_.size() >= 6) {
+      std::sort(pts_deltas_.begin(), pts_deltas_.end());
+      int64_t median = pts_deltas_[pts_deltas_.size() / 2];
+      double fps = 1000000.0 / static_cast<double>(median);
+      if (fps > 1.0 && fps <= 240.0) {
+        char buf[32];
+        snprintf(buf, sizeof(buf), "%.6f", fps);
+        SpawnRefreshHelper("set", buf);
+        refresh_set_ = true;
+      }
+    }
+  }
+}
+
 int VideoDecoder::DrainDecodedFrames() {
   int count = 0;
   while (true) {
@@ -418,6 +503,7 @@ int VideoDecoder::DrainDecodedFrames() {
     int w = recv_frame_->width > 0 ? recv_frame_->width : current_width_;
     int h = recv_frame_->height > 0 ? recv_frame_->height : current_height_;
     int64_t ts = recv_frame_->pts != AV_NOPTS_VALUE ? recv_frame_->pts : 0;
+    MaybeSwitchRefreshRate(ts);
     AVFrame* drm_frame = nullptr;
     if (recv_frame_->format == AV_PIX_FMT_VAAPI) {
       drm_frame = av_frame_alloc();

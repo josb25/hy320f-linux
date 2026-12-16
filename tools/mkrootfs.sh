@@ -90,7 +90,7 @@ fi
 if [ "$VARIANT" = rusttv ]; then
 	# labwc + RustTV (config/labwc, config/rusttv); wtype and grim drive and
 	# screenshot it over SSH.
-	PKGS=$PKGS,labwc,foot,grim,wtype,dbus-user-session,polkitd,locales
+	PKGS=$PKGS,labwc,foot,grim,wtype,wlr-randr,dbus-user-session,polkitd,locales
 	PKGS=$PKGS,libgl1-mesa-dri,libegl-mesa0,fonts-noto-core,breeze-icon-theme
 	# Qt apps on Wayland with icons (no Recommends in minbase).
 	PKGS=$PKGS,qt6-wayland,qt6-svg-plugins
@@ -701,8 +701,14 @@ if [ "$VARIANT" = rusttv ]; then
 	mkdir -p $R/home/tv/.kodi/userdata
 	printf '<settings version="2">\n    <setting id="videoplayer.useprimedecoder">%s</setting>\n</settings>\n' \
 		"${KODI_PRIME:-false}" > $R/home/tv/.kodi/userdata/guisettings.xml
-	mkdir -p $R/home/tv/.config/mpv
-	printf 'profile=fast\nhwdec=auto-safe\nvo=gpu\n' > $R/home/tv/.config/mpv/mpv.conf
+	install -D -m644 "$HERE/../config/kodi/service.hy320f.refresh/addon.xml" \
+		$R/home/tv/.kodi/addons/service.hy320f.refresh/addon.xml
+	install -D -m644 "$HERE/../config/kodi/service.hy320f.refresh/service.py" \
+		$R/home/tv/.kodi/addons/service.hy320f.refresh/service.py
+	install -D -m755 "$HERE/hy320f-refresh" $R/usr/local/bin/hy320f-refresh
+	install -D -m644 "$HERE/../config/mpv/mpv.conf" $R/home/tv/.config/mpv/mpv.conf
+	install -D -m644 "$HERE/../config/mpv/scripts/hy320f-refresh.lua" \
+		$R/home/tv/.config/mpv/scripts/hy320f-refresh.lua
 	# Global Flatpak override: Panfrost gradient workaround + Cedrus VA-API.
 	install -D -m644 "$HERE/../config/flatpak/global" \
 		"$R/home/tv/.local/share/flatpak/overrides/global"

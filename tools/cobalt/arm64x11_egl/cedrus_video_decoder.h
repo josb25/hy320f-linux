@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "starboard/common/mutex.h"
 #include "starboard/common/ref_counted.h"
@@ -70,6 +71,7 @@ class VideoDecoder : public starboard::player::filter::VideoDecoder,
   void DecodeOneBuffer(const scoped_refptr<InputBuffer>& input_buffer);
   void DecodeEndOfStream();
   int DrainDecodedFrames();
+  void MaybeSwitchRefreshRate(int64_t pts);
 
   SbDecodeTarget GetCurrentDecodeTarget() override;
   void UpdateDecodeTarget_Locked(const scoped_refptr<CedrusVideoFrame>& frame);
@@ -91,6 +93,9 @@ class VideoDecoder : public starboard::player::filter::VideoDecoder,
   int current_height_ = 0;
   bool stream_ended_ = false;
   bool error_occurred_ = false;
+  bool refresh_set_ = false;
+  int64_t last_refresh_pts_ = -1;
+  std::vector<int64_t> pts_deltas_;
 
   // Input buffers queued on the decoder thread but not decoded yet. Asking
   // for the next buffer before the current one is decoded keeps several in

@@ -75,6 +75,11 @@ install -D -m644 "$ROOT/config/environment.d/60-hy320f-vaapi.conf" "$STAGE/etc/e
 install -D -m644 "$ROOT/config/profile.d/hy320f-vaapi.sh" "$STAGE/etc/profile.d/hy320f-vaapi.sh"
 install -D -m644 "$ROOT/config/flatpak/global" "$STAGE/home/tv/.local/share/flatpak/overrides/global"
 install -D -m644 "$ROOT/config/uxplay/hy320f-airplay-view@.service" "$STAGE/etc/systemd/user/hy320f-airplay-view@.service"
+install -D -m755 "$ROOT/tools/hy320f-refresh" "$STAGE/usr/local/bin/hy320f-refresh"
+install -D -m644 "$ROOT/config/mpv/mpv.conf" "$STAGE/home/tv/.config/mpv/mpv.conf"
+install -D -m644 "$ROOT/config/mpv/scripts/hy320f-refresh.lua" "$STAGE/home/tv/.config/mpv/scripts/hy320f-refresh.lua"
+install -D -m644 "$ROOT/config/kodi/service.hy320f.refresh/addon.xml" "$STAGE/home/tv/.kodi/addons/service.hy320f.refresh/addon.xml"
+install -D -m644 "$ROOT/config/kodi/service.hy320f.refresh/service.py" "$STAGE/home/tv/.kodi/addons/service.hy320f.refresh/service.py"
 install -D -m755 "$ROOT/tools/cobalt/hy320f-youtube" "$STAGE/usr/local/bin/hy320f-youtube"
 install -D -m755 "$ROOT/tools/smoke-test.sh" "$STAGE/usr/local/bin/hy320f-smoke-test"
 
@@ -142,7 +147,23 @@ if [ -f /home/tv/.kodi/userdata/guisettings.xml ] && grep -q 'videoplayer.usepri
 fi
 
 chown tv:tv /home/tv/.config/rusttv/linux.toml
-chown -R tv:tv /home/tv/.local/share/flatpak/overrides
+chown -R tv:tv /home/tv/.local/share/flatpak/overrides /home/tv/.config/mpv /home/tv/.kodi/addons/service.hy320f.refresh
+python3 - <<'PY'
+import glob, sqlite3
+for path in sorted(glob.glob("/home/tv/.kodi/userdata/Database/Addons*.db")):
+    conn = sqlite3.connect(path)
+    cur = conn.execute("SELECT id FROM installed WHERE addonID=?", ("service.hy320f.refresh",))
+    if cur.fetchone():
+        conn.execute("UPDATE installed SET enabled=1, disabledReason=0 WHERE addonID=?", ("service.hy320f.refresh",))
+    else:
+        conn.execute(
+            "INSERT INTO installed (addonID, enabled, installDate, lastUpdated, lastUsed, origin, disabledReason) "
+            "VALUES (?, 1, datetime('now'), datetime('now'), datetime('now'), '', 0)",
+            ("service.hy320f.refresh",),
+        )
+    conn.commit()
+    conn.close()
+PY
 if [ "$HAS_THEMES" = 1 ]; then
     chown -R tv:tv /home/tv/.config/rusttv/themes
 fi

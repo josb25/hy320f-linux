@@ -7,8 +7,21 @@ set -eu
 COBALT_DIR=/opt/cobalt-25
 export EGL_PLATFORM=wayland
 
+reset_refresh() {
+    /usr/local/bin/hy320f-refresh reset >/dev/null 2>&1 || true
+}
+child=
+on_sig() {
+    [ -n "$child" ] && kill -TERM "$child" 2>/dev/null || true
+    wait "$child" 2>/dev/null || true
+    reset_refresh
+    exit 0
+}
+trap reset_refresh EXIT
+trap on_sig INT TERM
+
 cd "$COBALT_DIR"
-exec "$COBALT_DIR/loader_app" \
+"$COBALT_DIR/loader_app" \
     --evergreen_lite \
     --viewport=1920x1080 \
     --image_cache_size_in_bytes=16777216 \
@@ -16,4 +29,6 @@ exec "$COBALT_DIR/loader_app" \
     --remote_typeface_cache_size_in_bytes=4194304 \
     --skia_cache_size_in_bytes=8388608 \
     --url="https://www.youtube.com/tv" \
-    "$@"
+    "$@" &
+child=$!
+wait "$child"

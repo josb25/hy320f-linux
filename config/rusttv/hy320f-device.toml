@@ -41,6 +41,14 @@ get = ["hy320f-keystone", "auto", "get"]
 set = ["hy320f-keystone", "auto"]
 
 [[tab.control]]
+id = "auto-refresh"
+label = "Auto refresh rate"
+labels = { de = "Automatische Bildwiederholrate" }
+kind = "toggle"
+get = ["hy320f-refresh", "auto", "get"]
+set = ["hy320f-refresh", "auto"]
+
+[[tab.control]]
 id = "surface"
 label = "Projection surface"
 labels = { de = "Projektionsfläche" }

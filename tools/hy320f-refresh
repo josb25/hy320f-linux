@@ -1,0 +1,227 @@
+#!/usr/bin/python3 -I
+"""HY320F: Switch panel refresh rate to match video frame rate via wlr-randr.
+
+Usage:
+  hy320f-refresh set <fps>     Switch LVDS-1 to 1x or 2x cadence mode if enabled
+  hy320f-refresh reset         Restore preferred 60 Hz mode
+  hy320f-refresh current       Print current refresh rate (e.g. 60.000 Hz)
+  hy320f-refresh auto get      Print 1 (enabled, default) or 0 (disabled)
+  hy320f-refresh auto <0|1>    Enable or disable automatic refresh switching
+"""
+
+import os
+import pwd
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+STATE_DIR = Path("/home/tv/.config/hy320f")
+STATE_FILE = STATE_DIR / "auto-refresh"
+WLR_RANDR = "/usr/bin/wlr-randr"
+MODE_RE = re.compile(
+    r"^\s+(\d+x\d+)\s+px,\s+([0-9]+(?:\.[0-9]+)?)\s+Hz(.*)$"
+)
+
+
+def tv_user():
+    try:
+        return pwd.getpwnam("tv")
+    except KeyError:
+        return None
+
+
+def tv_ids():
+    pw = tv_user()
+    return (pw.pw_uid, pw.pw_gid) if pw is not None else (None, None)
+
+
+def read_auto():
+    try:
+        val = STATE_FILE.read_text(encoding="utf-8").strip().lower()
+    except OSError:
+        return 1
+    if val in ("0", "false", "no", "off"):
+        return 0
+    return 1
+
+
+def write_auto(enabled):
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text("1\n" if enabled else "0\n", encoding="utf-8")
+    os.replace(tmp, STATE_FILE)
+    if os.geteuid() == 0:
+        uid, gid = tv_ids()
+        if uid is not None:
+            os.chown(STATE_DIR, uid, gid)
+            os.chown(STATE_FILE, uid, gid)
+
+
+def wlr_env_and_preexec():
+    env = os.environ.copy()
+    pw = tv_user()
+    preexec = None
+    if os.geteuid() == 0 and pw is not None:
+        uid, gid = pw.pw_uid, pw.pw_gid
+        env["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
+        env["HOME"] = pw.pw_dir
+        env.setdefault("WAYLAND_DISPLAY", "wayland-0")
+
+        def drop_privs():
+            os.setgid(gid)
+            os.setuid(uid)
+        preexec = drop_privs
+    else:
+        if "XDG_RUNTIME_DIR" not in env or not env["XDG_RUNTIME_DIR"]:
+            env["XDG_RUNTIME_DIR"] = f"/run/user/{pw.pw_uid if pw is not None else 1000}"
+        if "WAYLAND_DISPLAY" not in env or not env["WAYLAND_DISPLAY"]:
+            env["WAYLAND_DISPLAY"] = "wayland-0"
+    return env, preexec
+
+
+def run_wlr(args):
+    env, preexec = wlr_env_and_preexec()
+    return subprocess.run(
+        [WLR_RANDR, *args],
+        env=env,
+        preexec_fn=preexec,
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+
+
+def get_output_modes():
+    res = run_wlr([])
+    if res.returncode != 0:
+        return None, []
+
+    out_name = None
+    in_modes = False
+    modes = []
+    for line in res.stdout.splitlines():
+        if line and not line[0].isspace():
+            name = line.split()[0]
+            if out_name is None:
+                out_name = name
+            else:
+                break
+            in_modes = False
+            continue
+        if out_name is None:
+            continue
+        if line.strip() == "Modes:":
+            in_modes = True
+            continue
+        if in_modes:
+            m = MODE_RE.match(line)
+            if m:
+                res_str, rate_str, flags = m.groups()
+                hz = float(rate_str)
+                is_pref = "preferred" in flags
+                is_cur = "current" in flags
+                modes.append((res_str, rate_str, hz, is_pref, is_cur))
+            elif not line.startswith("    "):
+                in_modes = False
+    return out_name, modes
+
+
+def choose_mode(fps, modes):
+    # Match exact 1x or 2x integer cadence (e.g. 23.976->47.952, 24->48, 25->50,
+    # 29.97->59.94, 30->60, 50->50, 59.94->59.94, 60->60).
+    candidates = [fps, fps * 2.0]
+    best = None
+    best_err = 0.25
+    for mode in modes:
+        _, _, hz, _, _ = mode
+        for cand in candidates:
+            err = abs(hz - cand)
+            if err <= best_err:
+                best_err = err
+                best = mode
+    if best is not None:
+        return best
+    for mode in modes:
+        if mode[3]:
+            return mode
+    return modes[0] if modes else None
+
+
+def apply_mode(out_name, target, modes):
+    current = next((m for m in modes if m[4]), None)
+    if current and abs(current[2] - target[2]) < 0.01 and current[0] == target[0]:
+        return 0
+    mode_arg = f"{target[0]}@{target[1]}Hz"
+    res = run_wlr(["--output", out_name, "--mode", mode_arg])
+    if res.returncode != 0:
+        # Some wlr-randr builds round rate strings; try %.3fHz as fallback.
+        mode_arg = f"{target[0]}@{target[2]:.3f}Hz"
+        res = run_wlr(["--output", out_name, "--mode", mode_arg])
+    if res.returncode != 0:
+        print(res.stderr.strip() or "wlr-randr failed", file=sys.stderr)
+        return 1
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(__doc__)
+
+    cmd = args[0]
+    if cmd == "auto":
+        if len(args) == 2 and args[1] == "get":
+            print(read_auto())
+            return 0
+        if len(args) == 2 and args[1] in ("0", "1", "true", "false", "on", "off"):
+            on = args[1] in ("1", "true", "on")
+            write_auto(on)
+            if not on:
+                out_name, modes = get_output_modes()
+                if out_name and modes:
+                    pref = next((m for m in modes if m[3]), modes[0])
+                    apply_mode(out_name, pref, modes)
+            return 0
+        print("usage: hy320f-refresh auto [get|0|1]", file=sys.stderr)
+        return 2
+
+    if cmd == "current":
+        _, modes = get_output_modes()
+        cur = next((m for m in modes if m[4]), None)
+        if not cur:
+            print("unknown", file=sys.stderr)
+            return 1
+        print(f"{cur[2]:.3f} Hz")
+        return 0
+
+    if cmd == "reset":
+        out_name, modes = get_output_modes()
+        if not out_name or not modes:
+            return 0
+        pref = next((m for m in modes if m[3]), modes[0])
+        return apply_mode(out_name, pref, modes)
+
+    if cmd == "set" and len(args) == 2:
+        if not read_auto():
+            return 0
+        try:
+            fps = float(args[1])
+        except ValueError:
+            return 2
+        if not (1.0 < fps <= 240.0):
+            return 0
+        out_name, modes = get_output_modes()
+        if not out_name or len(modes) <= 1:
+            return 0
+        target = choose_mode(fps, modes)
+        if not target:
+            return 0
+        return apply_mode(out_name, target, modes)
+
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

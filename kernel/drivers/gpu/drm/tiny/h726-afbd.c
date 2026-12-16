@@ -28,6 +28,7 @@
 #include <linux/sizes.h>
 #include <linux/interrupt.h>
 #include <linux/io.h>
+#include <linux/iopoll.h>
 #include <linux/jiffies.h>
 #include <linux/ktime.h>
 #include <linux/seq_file.h>
@@ -115,13 +116,43 @@ MODULE_PARM_DESC(video_hold_ms, "Experimental video buffer hold, 0..80 ms (defau
 #define TG_LINE		0x00
 #define TG_TOTAL	0x20
 #define TG_ACTIVE	0x24
+#define TG_VSYNC	0x30
+
+#define TVDISP_PLL_CTRL	0x10c
+#define TVDISP_PLL_LOCK	0x110
+#define TVDISP_PLL_RST	0x118
+#define TVDISP_PLL_N	0x134
+#define TVDISP_PLL_MUX	0x138
+
+#define PANEL_CRTC_TOTAL	0xd08
 
 #define H726_BPP	4
+
+struct h726_timing {
+	u8 pll_n;
+	u16 htotal;
+	u16 vtotal;
+	bool preferred;
+};
+
+/*
+ * Verified native panel modes within 134.4..164.16 MHz (N=78..94,
+ * f_pix = 24 MHz * (N + 1) / 14), hfp 20..240, and 8-bit TG_VSYNC vfp <= 245.
+ */
+static const struct h726_timing h726_timings[] = {
+	{ .pll_n = 90, .htotal = 2080, .vtotal = 1250, .preferred = true }, /* 60.000 Hz */
+	{ .pll_n = 87, .htotal = 2200, .vtotal = 1144 },                    /* 59.940 Hz */
+	{ .pll_n = 83, .htotal = 2250, .vtotal = 1280 },                    /* 50.000 Hz */
+	{ .pll_n = 78, .htotal = 2172, .vtotal = 1299 },                    /* 48.000 Hz */
+	{ .pll_n = 79, .htotal = 2200, .vtotal = 1300 },                    /* 47.952 Hz */
+};
 
 struct h726_afbd {
 	struct drm_device drm;
 	void __iomem *afbd;
 	void __iomem *tg;
+	void __iomem *tvdisp_top;
+	void __iomem *panel_crtc;
 	struct drm_plane plane;
 	struct drm_plane video_plane;
 	struct h726_svp *svp;
@@ -130,6 +161,11 @@ struct h726_afbd {
 	struct drm_connector connector;
 	struct drm_display_mode mode;
 	u32 boot_src;
+	u32 boot_tg_total;
+	u32 boot_tg_vsync;
+	u32 boot_crtc_total;
+	u8 boot_pll_n;
+	bool mode_switch_supported;
 	u32 video_commits;
 	u32 video_counter_before;
 	u32 video_counter_after;
@@ -472,6 +508,142 @@ static const struct drm_plane_funcs h726_plane_funcs = {
 
 /* CRTC */
 
+static const struct h726_timing *
+h726_find_timing(const struct h726_afbd *h, const struct drm_display_mode *mode)
+{
+	size_t i;
+
+	if (!h->mode_switch_supported)
+		return NULL;
+	if (mode->hdisplay != h->mode.hdisplay ||
+	    mode->vdisplay != h->mode.vdisplay)
+		return NULL;
+
+	for (i = 0; i < ARRAY_SIZE(h726_timings); i++) {
+		const struct h726_timing *t = &h726_timings[i];
+
+		if (mode->htotal == t->htotal && mode->vtotal == t->vtotal)
+			return t;
+	}
+	return NULL;
+}
+
+static void h726_fill_mode(struct drm_display_mode *m, u16 hact, u16 vact,
+			   const struct h726_timing *t)
+{
+	u64 clk_hz = DIV_ROUND_CLOSEST_ULL(24000000ULL * (t->pll_n + 1), 14);
+
+	memset(m, 0, sizeof(*m));
+	m->hdisplay = hact;
+	m->hsync_start = t->htotal - 120;
+	m->hsync_end = t->htotal - 80;
+	m->htotal = t->htotal;
+	m->vdisplay = vact;
+	m->vsync_start = t->vtotal - 40;
+	m->vsync_end = t->vtotal - 30;
+	m->vtotal = t->vtotal;
+	m->clock = DIV_ROUND_CLOSEST_ULL(clk_hz, 1000);
+	m->type = DRM_MODE_TYPE_DRIVER |
+		  (t->preferred ? DRM_MODE_TYPE_PREFERRED : 0);
+	drm_mode_set_name(m);
+}
+
+static int h726_apply_pll_n(struct h726_afbd *h, u8 target_n)
+{
+	u32 mux = readl(h->tvdisp_top + TVDISP_PLL_MUX);
+	u32 cur = (~mux) & 1U;
+	u32 nxt = 1U - cur;
+	u32 pll_n = readl(h->tvdisp_top + TVDISP_PLL_N);
+	u32 cur_n = (pll_n >> (8U * cur)) & 0xffU;
+	u32 gate_bit = BIT(8 + nxt);
+	u32 rst_bit = BIT(8 + nxt);
+	u32 lock_bit = BIT(14 + nxt);
+	u32 ctrl, rst, lock;
+	int ret;
+
+	if (cur_n == target_n)
+		return 0;
+
+	ctrl = readl(h->tvdisp_top + TVDISP_PLL_CTRL);
+	if (!(ctrl & BIT(nxt))) {
+		dev_warn(h->drm.dev, "tvdisp PLL%u not enabled (ctrl=%08x)\n",
+			 nxt, ctrl);
+		return -EIO;
+	}
+
+	if (nxt == 0)
+		pll_n = (pll_n & ~0xffU) | target_n;
+	else
+		pll_n = (pll_n & ~0xff00U) | ((u32)target_n << 8);
+	writel(pll_n, h->tvdisp_top + TVDISP_PLL_N);
+
+	writel(ctrl & ~gate_bit, h->tvdisp_top + TVDISP_PLL_CTRL);
+	rst = readl(h->tvdisp_top + TVDISP_PLL_RST);
+	writel(rst & ~rst_bit, h->tvdisp_top + TVDISP_PLL_RST);
+	writel(rst | rst_bit, h->tvdisp_top + TVDISP_PLL_RST);
+	udelay(75);
+
+	ret = readl_poll_timeout_atomic(h->tvdisp_top + TVDISP_PLL_LOCK, lock,
+					lock & lock_bit, 10, 2000);
+	writel(readl(h->tvdisp_top + TVDISP_PLL_CTRL) | gate_bit,
+	       h->tvdisp_top + TVDISP_PLL_CTRL);
+	if (ret) {
+		dev_warn(h->drm.dev, "tvdisp PLL%u lock timeout (N=%u, lock=%08x)\n",
+			 nxt, target_n, lock);
+		return ret;
+	}
+
+	mux |= BIT(2);
+	writel(mux, h->tvdisp_top + TVDISP_PLL_MUX);
+	if (nxt == 0)
+		mux |= BIT(0);
+	else
+		mux &= ~BIT(0);
+	writel(mux, h->tvdisp_top + TVDISP_PLL_MUX);
+	return 0;
+}
+
+static void h726_apply_mode(struct h726_afbd *h, const struct h726_timing *t)
+{
+	u32 vfp = t->vtotal - h->mode.vdisplay - 40;
+
+	h726_apply_pll_n(h, t->pll_n);
+	writel(((u32)(t->vtotal - 1) << 16) | (t->htotal - 1),
+	       h->panel_crtc + PANEL_CRTC_TOTAL);
+	writel(((u32)t->vtotal << 16) | t->htotal, h->tg + TG_TOTAL);
+	writel(BIT(31) | ((vfp & 0xffU) << 16) | ((vfp + 10) & 0xffU),
+	       h->tg + TG_VSYNC);
+	dev_dbg(h->drm.dev, "mode: N=%u total=%ux%u\n",
+		t->pll_n, t->htotal, t->vtotal);
+}
+
+static void h726_restore_boot_timing(struct h726_afbd *h)
+{
+	if (!h->mode_switch_supported)
+		return;
+	h726_apply_pll_n(h, h->boot_pll_n);
+	writel(h->boot_crtc_total, h->panel_crtc + PANEL_CRTC_TOTAL);
+	writel(h->boot_tg_total, h->tg + TG_TOTAL);
+	writel(h->boot_tg_vsync, h->tg + TG_VSYNC);
+}
+
+static void h726_crtc_atomic_enable(struct drm_crtc *crtc,
+				    struct drm_atomic_state *state)
+{
+	struct h726_afbd *h = to_h726(crtc->dev);
+	struct drm_crtc_state *cs = drm_atomic_get_new_crtc_state(state, crtc);
+
+	if (h->mode_switch_supported && cs) {
+		const struct h726_timing *t = h726_find_timing(h, &cs->adjusted_mode);
+
+		if (t) {
+			h726_apply_mode(h, t);
+			drm_calc_timestamping_constants(crtc, &cs->adjusted_mode);
+		}
+	}
+	drm_crtc_vblank_atomic_enable(crtc, state);
+}
+
 static void h726_crtc_atomic_disable(struct drm_crtc *crtc,
 				     struct drm_atomic_state *state)
 {
@@ -484,6 +656,9 @@ static enum drm_mode_status h726_crtc_mode_valid(struct drm_crtc *crtc,
 						 const struct drm_display_mode *mode)
 {
 	struct h726_afbd *h = to_h726(crtc->dev);
+
+	if (h->mode_switch_supported)
+		return h726_find_timing(h, mode) ? MODE_OK : MODE_BAD;
 
 	if (mode->hdisplay != h->mode.hdisplay ||
 	    mode->vdisplay != h->mode.vdisplay)
@@ -506,6 +681,9 @@ static int h726_crtc_atomic_check(struct drm_crtc *crtc,
 	if (cs->active && (!(cs->plane_mask & (primary | nv12)) ||
 	    ((cs->plane_mask & primary) && (cs->plane_mask & nv12))))
 		return -EINVAL;
+	if (cs->active && h->mode_switch_supported &&
+	    !h726_find_timing(h, &cs->adjusted_mode))
+		return -EINVAL;
 	return 0;
 }
 
@@ -513,7 +691,7 @@ static const struct drm_crtc_helper_funcs h726_crtc_helper_funcs = {
 	.mode_valid = h726_crtc_mode_valid,
 	.atomic_check = h726_crtc_atomic_check,
 	.atomic_flush = drm_crtc_vblank_atomic_flush,
-	.atomic_enable = drm_crtc_vblank_atomic_enable,
+	.atomic_enable = h726_crtc_atomic_enable,
 	.atomic_disable = h726_crtc_atomic_disable,
 };
 
@@ -708,6 +886,22 @@ static int h726_connector_get_modes(struct drm_connector *connector)
 {
 	struct h726_afbd *h = to_h726(connector->dev);
 	struct drm_display_mode *mode;
+	size_t i;
+	int count = 0;
+
+	if (h->mode_switch_supported) {
+		for (i = 0; i < ARRAY_SIZE(h726_timings); i++) {
+			mode = drm_mode_create(connector->dev);
+			if (!mode)
+				break;
+			h726_fill_mode(mode, h->mode.hdisplay, h->mode.vdisplay,
+				       &h726_timings[i]);
+			drm_mode_probed_add(connector, mode);
+			count++;
+		}
+		if (count)
+			return count;
+	}
 
 	mode = drm_mode_duplicate(connector->dev, &h->mode);
 	if (!mode)
@@ -798,6 +992,7 @@ static int h726_probe(struct platform_device *pdev)
 	struct device *dev = &pdev->dev;
 	struct h726_afbd *h;
 	struct drm_device *drm;
+	struct resource *res;
 	u32 ctrl;
 	int ret;
 
@@ -813,6 +1008,22 @@ static int h726_probe(struct platform_device *pdev)
 	if (IS_ERR(h->tg))
 		return PTR_ERR(h->tg);
 
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "tvdisp-top");
+	if (res) {
+		h->tvdisp_top = devm_ioremap_resource(dev, res);
+		if (IS_ERR(h->tvdisp_top))
+			return PTR_ERR(h->tvdisp_top);
+	}
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "panel-crtc");
+	if (res && resource_size(res) >= PANEL_CRTC_TOTAL + 4) {
+		/* Non-exclusive map so "svp" (0x05000000..0x05310000) can
+		 * also claim its range when video=1 is enabled.
+		 */
+		h->panel_crtc = devm_ioremap(dev, res->start, resource_size(res));
+		if (!h->panel_crtc)
+			return -ENOMEM;
+	}
+
 	ctrl = readl(h->afbd + AFBD_CTRL);
 	if (!(ctrl & 1)) {
 		dev_err(dev, "AFBD not enabled by the boot loader (CTRL %08x)\n", ctrl);
@@ -823,6 +1034,21 @@ static int h726_probe(struct platform_device *pdev)
 	ret = h726_read_mode(h, dev);
 	if (ret)
 		return ret;
+
+	if (h->tvdisp_top && h->panel_crtc &&
+	    h->mode.hdisplay == H726_VIDEO_WIDTH &&
+	    h->mode.vdisplay == H726_VIDEO_HEIGHT) {
+		u32 cur = (~readl(h->tvdisp_top + TVDISP_PLL_MUX)) & 1U;
+
+		h->boot_pll_n = (readl(h->tvdisp_top + TVDISP_PLL_N) >>
+				 (8U * cur)) & 0xffU;
+		h->boot_tg_total = readl(h->tg + TG_TOTAL);
+		h->boot_tg_vsync = readl(h->tg + TG_VSYNC);
+		h->boot_crtc_total = readl(h->panel_crtc + PANEL_CRTC_TOTAL);
+		h->mode_switch_supported = true;
+		dev_info(dev, "panel refresh switching enabled (boot PLL N=%u)\n",
+			 h->boot_pll_n);
+	}
 
 	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
 	if (ret)
@@ -943,10 +1169,12 @@ static int h726_probe(struct platform_device *pdev)
 static void h726_remove(struct platform_device *pdev)
 {
 	struct drm_device *drm = platform_get_drvdata(pdev);
+	struct h726_afbd *h = to_h726(drm);
 
 	drm_dev_unplug(drm);
 	drm_atomic_helper_shutdown(drm);
-	h726_svp_stop(to_h726(drm));
+	h726_svp_stop(h);
+	h726_restore_boot_timing(h);
 }
 
 static void h726_shutdown(struct platform_device *pdev)
@@ -956,6 +1184,7 @@ static void h726_shutdown(struct platform_device *pdev)
 
 	drm_atomic_helper_shutdown(drm);
 	h726_svp_stop(h);
+	h726_restore_boot_timing(h);
 
 	/* Leave the logo buffer on screen for the next boot stage. */
 	writel(readl(h->afbd + AFBD_CTRL) | 1, h->afbd + AFBD_CTRL);

@@ -1028,8 +1028,10 @@
 		display@5600000 {
 			compatible = "allwinner,sun50i-h726-afbd-kms";
 			reg = <0x05600000 0x1000>, <0x05880000 0x100>,
-			      <0x05000000 0x310000>, <0x02001000 0x1000>;
-			reg-names = "afbd", "timing", "svp", "svp-clocks";
+			      <0x05000000 0x310000>, <0x02001000 0x1000>,
+			      <0x05700000 0x200>, <0x052ff000 0x1000>;
+			reg-names = "afbd", "timing", "svp", "svp-clocks",
+				    "tvdisp-top", "panel-crtc";
 			clock-frequency = <150480000>;
 			/* AFBD frame event (0x168 bit1, write-1-to-clear), vendor "osd-afbd" */
 			interrupts = <GIC_SPI 112 IRQ_TYPE_LEVEL_HIGH>;

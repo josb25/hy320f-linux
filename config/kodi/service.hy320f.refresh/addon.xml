@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="service.hy320f.refresh" name="HY320F Panel Refresh Rate Switcher" version="1.0.0" provider-name="HY320F">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1"/>
+    </requires>
+    <extension point="xbmc.service" library="service.py" start="startup"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Match HY320F panel refresh rate to playing video</summary>
+        <description lang="en_GB">Calls hy320f-refresh on playback start and restores 60 Hz on stop.</description>
+        <platform>linux</platform>
+    </extension>
+</addon>
