@@ -706,6 +706,8 @@ if [ "$VARIANT" = rusttv ]; then
 	install -D -m644 "$HERE/../config/kodi/service.hy320f.refresh/service.py" \
 		$R/home/tv/.kodi/addons/service.hy320f.refresh/service.py
 	install -D -m755 "$HERE/hy320f-refresh" $R/usr/local/bin/hy320f-refresh
+	install -D -m755 "$HERE/hy320f-brightness" $R/usr/local/bin/hy320f-brightness
+	install -D -m644 "$HERE/../config/udev/60-hy320f-backlight.rules" $R/etc/udev/rules.d/60-hy320f-backlight.rules
 	install -D -m644 "$HERE/../config/mpv/mpv.conf" $R/home/tv/.config/mpv/mpv.conf
 	install -D -m644 "$HERE/../config/mpv/scripts/hy320f-refresh.lua" \
 		$R/home/tv/.config/mpv/scripts/hy320f-refresh.lua

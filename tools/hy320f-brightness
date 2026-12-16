@@ -1,0 +1,150 @@
+#!/usr/bin/python3 -I
+"""HY320F: Read, adjust, and persist hardware backlight brightness (5..100%).
+
+Maps sysfs /sys/class/backlight/*/brightness (raw 1..max_brightness) to 5..100%
+in 5% steps while enforcing a hardware floor of 1 so the projector LED/LCD
+cannot be blacked out accidentally.
+"""
+
+import os
+import pwd
+import sys
+from pathlib import Path
+
+BACKLIGHT_DIR = Path("/sys/class/backlight")
+DEFAULT_MAX = 20
+MIN_PCT = 5
+MAX_PCT = 100
+STEP_PCT = 5
+
+
+def find_backlight():
+    preferred = BACKLIGHT_DIR / "backlight"
+    if (preferred / "brightness").exists():
+        return preferred
+    if BACKLIGHT_DIR.is_dir():
+        for entry in sorted(BACKLIGHT_DIR.iterdir()):
+            if (entry / "brightness").exists():
+                return entry
+    return None
+
+
+def state_file():
+    if os.geteuid() == 0:
+        try:
+            pw = pwd.getpwnam("tv")
+            return Path(pw.pw_dir) / ".config/hy320f/brightness", (pw.pw_uid, pw.pw_gid)
+        except KeyError:
+            pass
+    return Path.home() / ".config/hy320f/brightness", None
+
+
+def read_max(dev):
+    try:
+        val = int((dev / "max_brightness").read_text(encoding="utf-8").strip())
+        return max(1, val)
+    except (OSError, ValueError):
+        return DEFAULT_MAX
+
+
+def read_raw(dev, max_raw):
+    try:
+        val = int((dev / "brightness").read_text(encoding="utf-8").strip())
+        return max(1, min(max_raw, val))
+    except (OSError, ValueError):
+        return max_raw
+
+
+def raw_to_pct(raw, max_raw):
+    pct = round((raw * 100.0) / max_raw / STEP_PCT) * STEP_PCT
+    return max(MIN_PCT, min(MAX_PCT, int(pct)))
+
+
+def pct_to_raw(pct, max_raw):
+    pct = max(MIN_PCT, min(MAX_PCT, int(pct)))
+    raw = round(pct * max_raw / 100.0)
+    return max(1, min(max_raw, int(raw)))
+
+
+def save_pct(pct):
+    path, owner = state_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(f"{pct}\n", encoding="utf-8")
+    os.replace(tmp, path)
+    if owner is not None:
+        os.chown(path.parent, owner[0], owner[1])
+        os.chown(path, owner[0], owner[1])
+
+
+def load_saved_pct():
+    path, _ = state_file()
+    try:
+        return max(MIN_PCT, min(MAX_PCT, int(path.read_text(encoding="utf-8").strip())))
+    except (OSError, ValueError):
+        return None
+
+
+def set_pct(dev, pct):
+    max_raw = read_max(dev)
+    pct = max(MIN_PCT, min(MAX_PCT, round(int(pct) / STEP_PCT) * STEP_PCT))
+    raw = pct_to_raw(pct, max_raw)
+    (dev / "brightness").write_text(f"{raw}\n", encoding="utf-8")
+    save_pct(pct)
+    print(pct)
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        args = ["get"]
+
+    dev = find_backlight()
+    cmd = args[0]
+
+    if cmd == "get" and len(args) == 1:
+        if dev is None:
+            saved = load_saved_pct()
+            print(saved if saved is not None else 100)
+            return 0
+        max_raw = read_max(dev)
+        print(raw_to_pct(read_raw(dev, max_raw), max_raw))
+        return 0
+
+    if cmd == "set" and len(args) == 2:
+        try:
+            pct = int(args[1])
+        except ValueError:
+            print("invalid percentage", file=sys.stderr)
+            return 2
+        if dev is None:
+            print("no backlight device", file=sys.stderr)
+            return 1
+        return set_pct(dev, pct)
+
+    if cmd == "step" and len(args) == 2:
+        try:
+            delta = int(args[1])
+        except ValueError:
+            print("invalid step delta", file=sys.stderr)
+            return 2
+        if dev is None:
+            print("no backlight device", file=sys.stderr)
+            return 1
+        max_raw = read_max(dev)
+        cur = raw_to_pct(read_raw(dev, max_raw), max_raw)
+        return set_pct(dev, cur + delta)
+
+    if cmd == "restore" and len(args) == 1:
+        saved = load_saved_pct()
+        if saved is None or dev is None:
+            return 0
+        return set_pct(dev, saved)
+
+    print("usage: hy320f-brightness [get | set <pct> | step <delta> | restore]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

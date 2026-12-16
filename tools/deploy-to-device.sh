@@ -77,6 +77,8 @@ install -D -m644 "$ROOT/config/profile.d/hy320f-vaapi.sh" "$STAGE/etc/profile.d/
 install -D -m644 "$ROOT/config/flatpak/global" "$STAGE/home/tv/.local/share/flatpak/overrides/global"
 install -D -m644 "$ROOT/config/uxplay/hy320f-airplay-view@.service" "$STAGE/etc/systemd/user/hy320f-airplay-view@.service"
 install -D -m755 "$ROOT/tools/hy320f-refresh" "$STAGE/usr/local/bin/hy320f-refresh"
+install -D -m755 "$ROOT/tools/hy320f-brightness" "$STAGE/usr/local/bin/hy320f-brightness"
+install -D -m644 "$ROOT/config/udev/60-hy320f-backlight.rules" "$STAGE/etc/udev/rules.d/60-hy320f-backlight.rules"
 install -D -m644 "$ROOT/config/mpv/mpv.conf" "$STAGE/home/tv/.config/mpv/mpv.conf"
 install -D -m644 "$ROOT/config/mpv/scripts/hy320f-refresh.lua" "$STAGE/home/tv/.config/mpv/scripts/hy320f-refresh.lua"
 install -D -m644 "$ROOT/config/kodi/service.hy320f.refresh/addon.xml" "$STAGE/home/tv/.kodi/addons/service.hy320f.refresh/addon.xml"
@@ -180,6 +182,8 @@ if [ -f "$WP_NODES" ] && grep -q 'alsa_output\.platform-2030000\.codec' "$WP_NOD
 fi
 
 systemctl daemon-reload
+udevadm control --reload-rules >/dev/null 2>&1 && udevadm trigger -s backlight >/dev/null 2>&1 || true
+chgrp video /sys/class/backlight/*/brightness 2>/dev/null && chmod 0664 /sys/class/backlight/*/brightness 2>/dev/null || true
 systemctl enable hy320f-bt-autoconnect.service >/dev/null 2>&1 || true
 systemctl restart hy320f-audio-route.service
 systemctl reload NetworkManager || true

@@ -21,6 +21,21 @@ keys = [202, 203]
 left = ["hy320f-focus", "down"]
 right = ["hy320f-focus", "up"]
 
+# Hardware PWM backlight brightness (tools/hy320f-brightness): 5..100%.
+[[tab.control]]
+id = "brightness"
+label = "Brightness"
+labels = { de = "Helligkeit" }
+kind = "slider"
+side_menu = true
+min = 5
+max = 100
+step = 5
+get = ["hy320f-brightness", "get"]
+set = ["hy320f-brightness", "set"]
+left = ["hy320f-brightness", "step", "-5"]
+right = ["hy320f-brightness", "step", "5"]
+
 # Four-corner keystone (tools/ksc/hy320f-keystone.c): OK opens a full-screen
 # grid to move the corners. Stored only until a KSC driver applies them.
 [[tab.control]]
