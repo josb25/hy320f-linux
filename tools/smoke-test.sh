@@ -103,7 +103,7 @@ echo "=== 7. Native panel refresh modes ==="
 if command -v wlr-randr >/dev/null 2>&1; then
     MODES_OUT="$(su - tv -c "XDG_RUNTIME_DIR=/run/user/$TV_UID WAYLAND_DISPLAY=wayland-0 wlr-randr" 2>&1 || true)"
     printf '%s\n' "$MODES_OUT" | grep -E '1920x1080 px' || true
-    for rate in '60\.00' '59\.9[34]' '50\.00' '48\.00' '47\.95'; do
+    for rate in '60\.15' '59\.99' '59\.9[34]' '(49\.99|50\.00)' '(47\.9[89]|48\.00)' '47\.95'; do
         printf '%s\n' "$MODES_OUT" | grep -qE "1920x1080 px, $rate" || fail "wlr-randr missing panel rate $rate Hz"
     done
 fi

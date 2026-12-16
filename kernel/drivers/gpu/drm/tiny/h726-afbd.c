@@ -136,14 +136,16 @@ struct h726_timing {
 };
 
 /*
- * Verified native panel modes within 134.4..164.16 MHz (N=78..94,
- * f_pix = 24 MHz * (N + 1) / 14), hfp 20..240, and 8-bit TG_VSYNC vfp <= 245.
+ * Panel modes keeping htotal=2200 fixed (matching boot SVP/LVDS timing),
+ * with exact boot timing preferred so boot performs zero timing register writes.
+ * f_pix = 24 MHz * (N + 1) / 14, 8-bit TG_VSYNC vfp <= 245.
  */
 static const struct h726_timing h726_timings[] = {
-	{ .pll_n = 90, .htotal = 2080, .vtotal = 1250, .preferred = true }, /* 60.000 Hz */
+	{ .pll_n = 87, .htotal = 2200, .vtotal = 1140, .preferred = true }, /* 60.150 Hz (boot) */
+	{ .pll_n = 87, .htotal = 2200, .vtotal = 1143 },                    /* 59.992 Hz (60/30 fps) */
 	{ .pll_n = 87, .htotal = 2200, .vtotal = 1144 },                    /* 59.940 Hz */
-	{ .pll_n = 83, .htotal = 2250, .vtotal = 1280 },                    /* 50.000 Hz */
-	{ .pll_n = 78, .htotal = 2172, .vtotal = 1299 },                    /* 48.000 Hz */
+	{ .pll_n = 81, .htotal = 2200, .vtotal = 1278 },                    /* 49.997 Hz */
+	{ .pll_n = 79, .htotal = 2200, .vtotal = 1299 },                    /* 47.989 Hz */
 	{ .pll_n = 79, .htotal = 2200, .vtotal = 1300 },                    /* 47.952 Hz */
 };
 
@@ -165,6 +167,9 @@ struct h726_afbd {
 	u32 boot_tg_vsync;
 	u32 boot_crtc_total;
 	u8 boot_pll_n;
+	u8 cur_pll_n;
+	u16 cur_htotal;
+	u16 cur_vtotal;
 	bool mode_switch_supported;
 	u32 video_commits;
 	u32 video_counter_before;
@@ -605,14 +610,25 @@ static int h726_apply_pll_n(struct h726_afbd *h, u8 target_n)
 
 static void h726_apply_mode(struct h726_afbd *h, const struct h726_timing *t)
 {
-	u32 vfp = t->vtotal - h->mode.vdisplay - 40;
+	if (t->pll_n == h->cur_pll_n &&
+	    t->htotal == h->cur_htotal &&
+	    t->vtotal == h->cur_vtotal)
+		return;
 
-	h726_apply_pll_n(h, t->pll_n);
-	writel(((u32)(t->vtotal - 1) << 16) | (t->htotal - 1),
-	       h->panel_crtc + PANEL_CRTC_TOTAL);
-	writel(((u32)t->vtotal << 16) | t->htotal, h->tg + TG_TOTAL);
-	writel(BIT(31) | ((vfp & 0xffU) << 16) | ((vfp + 10) & 0xffU),
-	       h->tg + TG_VSYNC);
+	if (t->pll_n != h->cur_pll_n && h726_apply_pll_n(h, t->pll_n) == 0)
+		h->cur_pll_n = t->pll_n;
+
+	if (t->htotal != h->cur_htotal || t->vtotal != h->cur_vtotal) {
+		u32 vfp = t->vtotal - h->mode.vdisplay - 40;
+
+		writel(((u32)(t->vtotal - 1) << 16) | (t->htotal - 1),
+		       h->panel_crtc + PANEL_CRTC_TOTAL);
+		writel(((u32)t->vtotal << 16) | t->htotal, h->tg + TG_TOTAL);
+		writel(BIT(31) | ((vfp & 0xffU) << 16) | ((vfp + 10) & 0xffU),
+		       h->tg + TG_VSYNC);
+		h->cur_htotal = t->htotal;
+		h->cur_vtotal = t->vtotal;
+	}
 	dev_dbg(h->drm.dev, "mode: N=%u total=%ux%u\n",
 		t->pll_n, t->htotal, t->vtotal);
 }
@@ -621,10 +637,17 @@ static void h726_restore_boot_timing(struct h726_afbd *h)
 {
 	if (!h->mode_switch_supported)
 		return;
+	if (h->cur_pll_n == h->boot_pll_n &&
+	    h->cur_htotal == h->mode.htotal &&
+	    h->cur_vtotal == h->mode.vtotal)
+		return;
 	h726_apply_pll_n(h, h->boot_pll_n);
 	writel(h->boot_crtc_total, h->panel_crtc + PANEL_CRTC_TOTAL);
 	writel(h->boot_tg_total, h->tg + TG_TOTAL);
 	writel(h->boot_tg_vsync, h->tg + TG_VSYNC);
+	h->cur_pll_n = h->boot_pll_n;
+	h->cur_htotal = h->mode.htotal;
+	h->cur_vtotal = h->mode.vtotal;
 }
 
 static void h726_crtc_atomic_enable(struct drm_crtc *crtc,
@@ -1045,6 +1068,9 @@ static int h726_probe(struct platform_device *pdev)
 		h->boot_tg_total = readl(h->tg + TG_TOTAL);
 		h->boot_tg_vsync = readl(h->tg + TG_VSYNC);
 		h->boot_crtc_total = readl(h->panel_crtc + PANEL_CRTC_TOTAL);
+		h->cur_pll_n = h->boot_pll_n;
+		h->cur_htotal = h->mode.htotal;
+		h->cur_vtotal = h->mode.vtotal;
 		h->mode_switch_supported = true;
 		dev_info(dev, "panel refresh switching enabled (boot PLL N=%u)\n",
 			 h->boot_pll_n);
