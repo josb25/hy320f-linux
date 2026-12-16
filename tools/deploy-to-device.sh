@@ -65,6 +65,7 @@ trap cleanup EXIT
 
 install -D -m755 "$ROOT/tools/hy320f-audio-route" "$STAGE/usr/local/sbin/hy320f-audio-route"
 install -D -m644 "$ROOT/config/hy320f-audio-route.service" "$STAGE/etc/systemd/system/hy320f-audio-route.service"
+install -D -m755 "$ROOT/tools/hdmi/hdmid.py" "$STAGE/usr/local/lib/hy320f-hdmi/hdmid.py"
 install -D -m644 "$ROOT/config/NetworkManager/50-hy320f-wifi.conf" "$STAGE/etc/NetworkManager/conf.d/hy320f-wifi.conf"
 install -D -m644 "$ROOT/config/bluetooth/main.conf" "$STAGE/etc/bluetooth/main.conf"
 install -D -m755 "$ROOT/tools/hy320f-bt-autoconnect" "$STAGE/usr/local/sbin/hy320f-bt-autoconnect"
@@ -180,7 +181,7 @@ fi
 
 systemctl daemon-reload
 systemctl enable hy320f-bt-autoconnect.service >/dev/null 2>&1 || true
-/usr/local/sbin/hy320f-audio-route
+systemctl restart hy320f-audio-route.service
 systemctl reload NetworkManager || true
 iw dev wlan0 set power_save off 2>/dev/null || true
 systemctl restart bluetooth || true

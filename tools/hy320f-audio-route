@@ -17,6 +17,8 @@ import time
 
 CODEC = "/proc/asound/Codec"
 MSP_CARD = "/proc/asound/H726MSP"
+MSP_ONLINE = "/sys/bus/platform/devices/6400000.audio-dsp/online"
+MSP_STATUS = "/sys/kernel/debug/h726-msp/status"
 FIRMWARE = "/lib/firmware/h726/msp-patch.bin"
 WIREPLUMBER_DISABLE_APB = "/etc/wireplumber/wireplumber.conf.d/60-hy320f-disable-apb.conf"
 DISABLE_APB_CONTENT = """# Managed by hy320f-audio-route: while the codec DAC takes I2S from the MSP DSP,
@@ -103,16 +105,50 @@ def sync_wireplumber_apb(use_i2s):
             pass
 
 
+def msp_dsp_online():
+    try:
+        with open(MSP_ONLINE, "r", encoding="utf-8") as f:
+            return f.read().strip() == "1"
+    except OSError:
+        pass
+    try:
+        with open(MSP_STATUS, "r", encoding="utf-8") as f:
+            return "running: 1" in f.read()
+    except OSError:
+        return False
+
+
 def main():
+    if sys.argv[1:] == ["stop"]:
+        if not os.path.exists(CODEC):
+            return 0
+        try:
+            set_dac_source(card_index(CODEC), False)
+        except OSError as exc:
+            print("audio-route stop:", exc, file=sys.stderr)
+            return 0
+        print("DAC Source: APB (muted for shutdown/reset)")
+        return 0
+    if sys.argv[1:]:
+        print("usage: hy320f-audio-route [stop]", file=sys.stderr)
+        return 2
+
     if not wait_for(CODEC, 20):
         print("no codec card", file=sys.stderr)
         return 1
     card = card_index(CODEC)
-    # The DSP needs its firmware; with it, give the module time to load it.
-    use_i2s = os.path.exists(FIRMWARE) and wait_bridge(20)
+    # The DSP needs its firmware; wait for the card, then arm I2S only once
+    # the DSP itself is online so PL2 does not unmute into silent/clockless init.
+    has_bridge = os.path.exists(FIRMWARE) and wait_bridge(20)
+    sync_wireplumber_apb(has_bridge)
+    use_i2s = has_bridge and msp_dsp_online()
     set_dac_source(card, use_i2s)
-    sync_wireplumber_apb(use_i2s)
-    print("DAC Source:", "I2S (MSP DSP)" if use_i2s else "APB (codec FIFO)")
+    if use_i2s:
+        print("DAC Source: I2S (MSP DSP)")
+    elif has_bridge:
+        print("DAC Source: APB (waiting for MSP DSP online)")
+    else:
+        print("DAC Source: APB (codec FIFO)")
     return 0
 
 

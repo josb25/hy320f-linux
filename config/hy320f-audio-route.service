@@ -1,12 +1,13 @@
 [Unit]
 Description=HY320F codec DAC source (MSP DSP or codec FIFO)
-After=sound.target systemd-modules-load.service
+After=sound.target alsa-restore.service systemd-modules-load.service
 Before=hy320f-session.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/local/sbin/hy320f-audio-route
+ExecStop=/usr/local/sbin/hy320f-audio-route stop
 
 [Install]
 WantedBy=multi-user.target

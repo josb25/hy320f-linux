@@ -1,0 +1,41 @@
+--- a/sound/soc/sunxi/sun4i-codec.c
++++ b/sound/soc/sunxi/sun4i-codec.c
+@@ -1754,6 +1754,8 @@
+ 		 * playing a sound.
+ 		 */
+ 		msleep(700);
++	} else {
++		msleep(30);
+ 	}
+ 
+ 	return 0;
+@@ -3059,11 +3061,29 @@
+ 	snd_soc_unregister_card(card);
+ }
+ 
++static void sun4i_codec_shutdown(struct platform_device *pdev)
++{
++	struct snd_soc_card *card = platform_get_drvdata(pdev);
++	struct sun4i_codec *scodec;
++
++	if (!card)
++		return;
++
++	scodec = snd_soc_card_get_drvdata(card);
++	if (scodec && scodec->gpio_pa) {
++		gpiod_set_value_cansleep(scodec->gpio_pa, 0);
++		msleep(30);
++	}
++
++	snd_soc_dapm_shutdown(card);
++}
++
+ static struct platform_driver sun4i_codec_driver = {
+ 	.driver = {
+ 		.name = "sun4i-codec",
+ 		.of_match_table = sun4i_codec_of_match,
+ 	},
+ 	.probe = sun4i_codec_probe,
+ 	.remove = sun4i_codec_remove,
++	.shutdown = sun4i_codec_shutdown,
+ };

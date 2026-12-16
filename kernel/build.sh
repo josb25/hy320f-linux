@@ -221,6 +221,8 @@ grep -q sun50i-h726-codec sound/soc/sunxi/sun4i-codec.c || \
 	patch -s -p1 < "$HERE/patches/linux-sun4i-codec-h726.patch"
 grep -q SUN50I_H726_DAC_DPC_SRC_I2S sound/soc/sunxi/sun4i-codec.c || \
 	patch -s -p1 < "$HERE/patches/linux-sun4i-codec-h726-i2s.patch"
+grep -q sun4i_codec_shutdown sound/soc/sunxi/sun4i-codec.c || \
+	patch -s -p1 < "$HERE/patches/linux-sun4i-codec-h726-mute-shutdown.patch"
 install -m644 "$HERE/drivers/sound/sun50i-h726-msp.c" sound/soc/sunxi/
 grep -q SND_SUN50I_H726_MSP sound/soc/sunxi/Kconfig || cat >> sound/soc/sunxi/Kconfig <<'EOF'
 

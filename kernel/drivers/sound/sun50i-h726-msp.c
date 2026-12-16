@@ -1435,6 +1435,19 @@ static ssize_t reset_store(struct device *dev, struct device_attribute *attr,
 }
 static DEVICE_ATTR_WO(reset);
 
+static ssize_t online_show(struct device *dev, struct device_attribute *attr,
+			   char *buf)
+{
+	struct h726_msp *msp = dev_get_drvdata(dev);
+	bool running;
+
+	mutex_lock(&msp->lock);
+	running = msp->running;
+	mutex_unlock(&msp->lock);
+	return sysfs_emit(buf, "%u\n", running ? 1 : 0);
+}
+static DEVICE_ATTR_RO(online);
+
 /* ---- probe / remove ----------------------------------------------------- */
 
 static int msp_probe(struct platform_device *pdev)
@@ -1535,6 +1548,7 @@ static int msp_probe(struct platform_device *pdev)
 			 ret);
 
 	device_create_file(dev, &dev_attr_reset);
+	device_create_file(dev, &dev_attr_online);
 	msp->debugfs = debugfs_create_dir("h726-msp", NULL);
 	debugfs_create_file("status", 0444, msp->debugfs, msp,
 			    &msp_status_fops);
@@ -1552,6 +1566,7 @@ static void msp_remove(struct platform_device *pdev)
 
 	debugfs_remove_recursive(msp->debugfs);
 	device_remove_file(&pdev->dev, &dev_attr_reset);
+	device_remove_file(&pdev->dev, &dev_attr_online);
 	if (msp->card)
 		snd_card_free(msp->card);
 	mutex_lock(&msp->lock);

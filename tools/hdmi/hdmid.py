@@ -50,6 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.environ.get("HDMI_RUN", "/run/hy320f-hdmi")
 MSP_FW = "/lib/firmware/h726/msp-patch.bin"
 MSP_CARD = "/proc/asound/H726MSP"
+AUDIO_ROUTE = "/usr/local/sbin/hy320f-audio-route"
 os.environ.setdefault("HDMI_UNDO", os.path.join(RUN, "undo.txt"))
 sys.path.insert(0, HERE)
 import rxreplay as rr  # noqa: E402
@@ -96,7 +97,22 @@ def run(*args):
     subprocess.run(args, cwd=HERE, check=True, stdout=sys.stdout, stderr=subprocess.STDOUT)
 
 
+def _audio_route(*args):
+    if not os.path.exists(AUDIO_ROUTE):
+        return
+    try:
+        subprocess.run(
+            [AUDIO_ROUTE, *args],
+            check=False,
+            stdout=sys.stdout,
+            stderr=subprocess.STDOUT,
+        )
+    except OSError as exc:
+        log("audio-route %s failed: %s" % (" ".join(args), exc))
+
+
 def bring_up():
+    _audio_route("stop")
     steps = ("rx", "link") if os.path.exists(watch.ROUTED) else ("clocks", "rx", "link")
     for step in steps:
         run(sys.executable, "rxreplay.py", step)
@@ -112,6 +128,8 @@ def bring_up():
             try:
                 with open(msp_reset, "w") as f:
                     f.write("1\n")
+                time.sleep(0.15)
+                _audio_route()
             except OSError as exc:
                 log("MSP DSP reset failed: %s" % (exc,))
     import protocol
